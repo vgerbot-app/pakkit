@@ -216,3 +216,4 @@ jobs:
           files: dist/*
           body_path: notes.md
           generate_release_notes: true
+          prerelease: ${{ contains(needs.version.outputs.version, '-') }}
