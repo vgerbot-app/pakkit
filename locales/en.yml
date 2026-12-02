@@ -357,8 +357,6 @@ official:
   search_placeholder: "Search open-source software"
   refresh: "Refresh catalog"
   submit: "Submit software"
-  trust_title: "Open-source proof, transparent installs"
-  trust_copy: "Before installation, review the source repository link, SPDX license expression, and link to the original license text, along with the complete command and permission requirements."
   loading: "Loading open-source software catalog…"
   loading_hint: "Reading only the remote catalog; no built-in entries or stale cache."
   load_failed: "Could not load open-source software catalog"

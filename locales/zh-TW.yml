@@ -357,8 +357,6 @@ official:
   search_placeholder: "搜尋開源軟體"
   refresh: "重新整理目錄"
   submit: "提交軟體"
-  trust_title: "開源證明，安裝透明"
-  trust_copy: "安裝前展示原始碼儲存庫連結、SPDX 授權運算式和授權條款原文連結，以及完整命令與權限要求；你可以先檢查，再決定是否執行。"
   loading: "正在載入開源軟體目錄…"
   loading_hint: "僅從遠端目錄讀取軟體，不使用內建項目或舊快取。"
   load_failed: "開源軟體目錄載入失敗"

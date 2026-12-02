@@ -357,8 +357,6 @@ official:
   search_placeholder: "오픈 소스 소프트웨어 검색"
   refresh: "카탈로그 새로 고침"
   submit: "소프트웨어 제출"
-  trust_title: "오픈 소스 증명, 투명한 설치"
-  trust_copy: "설치 전에 소스 저장소 링크, SPDX 라이선스 표현식, 라이선스 원문 링크와 전체 명령 및 권한 요구 사항을 검토할 수 있습니다."
   loading: "오픈 소스 소프트웨어 카탈로그 로드 중…"
   loading_hint: "원격 카탈로그만 읽으며 기본 항목이나 오래된 캐시를 사용하지 않습니다."
   load_failed: "오픈 소스 소프트웨어 카탈로그를 불러올 수 없습니다"

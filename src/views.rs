@@ -1364,42 +1364,6 @@ fn official_install(
         ],
     );
 
-    let trust = div().px(px(24.)).child(
-        div()
-            .flex()
-            .items_center()
-            .flex_wrap()
-            .gap(px(14.))
-            .p(px(12.))
-            .rounded(px(12.))
-            .bg(p.surface2)
-            .child(widgets::tinted_chip(
-                p,
-                IconKey::Shield,
-                "#4f8cff",
-                40.,
-                21.,
-            ))
-            .child(
-                div()
-                    .flex_1()
-                    .min_w(px(220.))
-                    .child(
-                        div()
-                            .text_size(px(FONT_BODY))
-                            .font_semibold()
-                            .child(tr!("official.trust_title")),
-                    )
-                    .child(
-                        div()
-                            .mt(px(3.))
-                            .text_size(px(FONT_META))
-                            .text_color(p.ink2)
-                            .child(tr!("official.trust_copy")),
-                    ),
-            ),
-    );
-
     let (filters, body) = match &state.official.status {
         OfficialLoadState::Loading => (
             None,
@@ -1467,7 +1431,6 @@ fn official_install(
         .flex_col()
         .h_full()
         .child(head)
-        .child(trust)
         .children(filters.map(|filters| div().flex_none().px(px(24.)).pt(px(16.)).child(filters)))
         .child(
             div()

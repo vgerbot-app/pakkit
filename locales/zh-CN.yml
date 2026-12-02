@@ -357,8 +357,6 @@ official:
   search_placeholder: "搜索开源软件"
   refresh: "刷新目录"
   submit: "提交软件"
-  trust_title: "开源证明，安装透明"
-  trust_copy: "安装前展示源码仓库链接、SPDX 许可证表达式和许可证原文链接，以及完整命令与权限要求；你可以先检查，再决定是否执行。"
   loading: "正在加载开源软件目录…"
   loading_hint: "仅从远程目录读取软件，不使用内置条目或旧缓存。"
   load_failed: "开源软件目录加载失败"
