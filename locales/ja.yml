@@ -138,7 +138,7 @@ home:
   featured: "高評価"
   recent: "最近の更新"
   hero_title: "すべてのパッケージをひとつに"
-  hero_body: "ソフトウェアの検索、インストール、更新、削除を、明確なコマンドと進行状況で行えます。"
+  hero_body: "winget、Homebrew、apt などに対応する、ひとつのネイティブ GUI。すべてのプラットフォームで。"
   manage_installed: "インストール済みを管理"
   manage_sources: "ソースを管理"
   stat_sources: "ソース数"

@@ -138,7 +138,7 @@ home:
   featured: "高分精选"
   recent: "最近更新"
   hero_title: "统一管理你的软件包"
-  hero_body: "搜索、安装、更新和卸载软件，命令与进度清晰可见。"
+  hero_body: "跨平台原生 GUI，统一 winget、Chocolatey、Scoop、apt、dnf、flatpak 等多个包管理后端。"
   manage_installed: "管理已安装"
   manage_sources: "管理源"
   stat_sources: "源数量"

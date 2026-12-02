@@ -138,7 +138,7 @@ home:
   featured: "Top rated"
   recent: "Recently updated"
   hero_title: "All your packages, in one place"
-  hero_body: "Search, install, update, and remove software with clear commands and progress."
+  hero_body: "A single native GUI for winget, Homebrew, apt and more — on every platform."
   manage_installed: "Manage installed"
   manage_sources: "Manage sources"
   stat_sources: "Sources"

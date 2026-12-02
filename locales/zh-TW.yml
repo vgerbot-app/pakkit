@@ -138,7 +138,7 @@ home:
   featured: "高分精選"
   recent: "最近更新"
   hero_title: "統一管理你的套件"
-  hero_body: "搜尋、安裝、更新和移除軟體，命令與進度清晰可見。"
+  hero_body: "一個原生 GUI 統管 winget、Homebrew、apt 等更多後端——涵蓋每個平台。"
   manage_installed: "管理已安裝"
   manage_sources: "管理來源"
   stat_sources: "來源數量"
