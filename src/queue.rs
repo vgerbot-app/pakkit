@@ -59,7 +59,7 @@ pub enum QueueAction {
     /// 全部更新 button here: a single dependency resolution and a single
     /// polkit authorization instead of one per package.
     UpgradeAll,
-    OfficialInstall,
+    OpenSourceInstall,
 }
 
 impl QueueAction {
@@ -69,7 +69,7 @@ impl QueueAction {
             QueueAction::Install => tr!("queue.action.install"),
             QueueAction::Upgrade => tr!("queue.action.upgrade"),
             QueueAction::UpgradeAll => tr!("queue.action.upgrade_all"),
-            QueueAction::OfficialInstall => tr!("queue.action.official_install"),
+            QueueAction::OpenSourceInstall => tr!("queue.action.opensource_install"),
         }
     }
 }
@@ -101,7 +101,7 @@ pub struct QueueItem {
     /// Downloads are retained for the drawer's open-folder action.
     pub downloaded_path: Option<std::path::PathBuf>,
     /// Immutable catalog variant captured when the user confirmed it.
-    pub official: Option<OfficialQueueSpec>,
+    pub opensource: Option<OpenSourceQueueSpec>,
     /// Set when the process exited, so the drawer can show the elapsed time.
     started: Option<Instant>,
 }
@@ -121,7 +121,7 @@ impl QueueItem {
             detail: None,
             exit: None,
             downloaded_path: None,
-            official: None,
+            opensource: None,
             started: None,
         }
     }
@@ -133,30 +133,30 @@ impl QueueItem {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct OfficialQueueSpec {
+pub struct OpenSourceQueueSpec {
     pub app_id: String,
-    pub variant: crate::official::OfficialVariant,
+    pub variant: crate::opensource::OpenSourceVariant,
     /// A dynamic release always requires the exact confirmed snapshot. Static
     /// scripts, package-manager methods and portable files are immutable in
     /// the cloned variant.
-    pub resolved: Option<crate::official::ResolvedOfficialInstall>,
+    pub resolved: Option<crate::opensource::ResolvedOpenSourceInstall>,
     pub display: String,
 }
 
-impl OfficialQueueSpec {
+impl OpenSourceQueueSpec {
     pub fn new(
-        app: &crate::official::OfficialApp,
-        variant: &crate::official::OfficialVariant,
+        app: &crate::opensource::OpenSourceApp,
+        variant: &crate::opensource::OpenSourceVariant,
     ) -> Self {
         let display = match &variant.method {
-            crate::official::OfficialMethod::Script { command, .. } => command.clone(),
-            crate::official::OfficialMethod::PackageManager {
+            crate::opensource::OpenSourceMethod::Script { command, .. } => command.clone(),
+            crate::opensource::OpenSourceMethod::PackageManager {
                 manager,
                 package_id,
                 ..
             } => format!("{} install {}", manager.label(), package_id),
-            crate::official::OfficialMethod::Portable { url, .. } => url.clone(),
-            crate::official::OfficialMethod::GithubRelease { .. } => {
+            crate::opensource::OpenSourceMethod::Portable { url, .. } => url.clone(),
+            crate::opensource::OpenSourceMethod::GithubRelease { .. } => {
                 "GitHub release resolution required".to_owned()
             }
         };
@@ -169,9 +169,9 @@ impl OfficialQueueSpec {
     }
 
     pub fn resolved(
-        app: &crate::official::OfficialApp,
-        variant: &crate::official::OfficialVariant,
-        resolved: crate::official::ResolvedOfficialInstall,
+        app: &crate::opensource::OpenSourceApp,
+        variant: &crate::opensource::OpenSourceVariant,
+        resolved: crate::opensource::ResolvedOpenSourceInstall,
     ) -> Option<Self> {
         if resolved.variant_id != variant.id {
             return None;
@@ -208,7 +208,7 @@ pub fn args_for(item: &QueueItem, state: &AppState, backend: &dyn PackageBackend
         }
         QueueAction::Upgrade => backend.upgrade_args(&item.id),
         QueueAction::UpgradeAll => backend.upgrade_all_args(),
-        QueueAction::OfficialInstall => Vec::new(),
+        QueueAction::OpenSourceInstall => Vec::new(),
     }
 }
 
@@ -245,28 +245,28 @@ pub fn enqueue(state: &mut AppState, id: &str, action: QueueAction) -> Enqueued 
     Enqueued::Added(uid)
 }
 
-pub fn enqueue_official(state: &mut AppState, spec: OfficialQueueSpec) -> Enqueued {
+pub fn enqueue_opensource(state: &mut AppState, spec: OpenSourceQueueSpec) -> Enqueued {
     let name = state
-        .official
+        .opensource
         .catalog
         .as_ref()
         .and_then(|catalog| catalog.apps.iter().find(|app| app.id == spec.app_id))
         .map_or_else(|| spec.variant.id.clone(), |app| app.name.clone());
     if state.queue.iter().any(|item| {
-        item.official
+        item.opensource
             .as_ref()
             .is_some_and(|current| current.variant.id == spec.variant.id && item.state.is_active())
     }) {
         return Enqueued::Duplicate(name);
     }
     let uid = state.next_queue_uid();
-    let id = format!("official:{}:{}", spec.app_id, spec.variant.id);
+    let id = format!("opensource:{}:{}", spec.app_id, spec.variant.id);
     state.queue.push(QueueItem {
         uid,
         id,
         name,
         source: String::new(),
-        action: QueueAction::OfficialInstall,
+        action: QueueAction::OpenSourceInstall,
         state: QueueState::Pending,
         progress: 0.0,
         log: tr!("queue.waiting"),
@@ -274,7 +274,7 @@ pub fn enqueue_official(state: &mut AppState, spec: OfficialQueueSpec) -> Enqueu
         exit: None,
         started: None,
         downloaded_path: None,
-        official: Some(spec),
+        opensource: Some(spec),
     });
     Enqueued::Added(uid)
 }
@@ -339,12 +339,12 @@ pub fn begin(state: &mut AppState, ix: usize, backend: &dyn PackageBackend) -> O
     item.log = command.clone();
     Some(command)
 }
-pub fn begin_official(state: &mut AppState, ix: usize) -> Option<String> {
+pub fn begin_opensource(state: &mut AppState, ix: usize) -> Option<String> {
     let item = state.queue.get_mut(ix)?;
     if item.state != QueueState::Pending {
         return None;
     }
-    let command = item.official.as_ref()?.display.clone();
+    let command = item.opensource.as_ref()?.display.clone();
     item.state = QueueState::Running;
     item.progress = 0.0;
     item.started = Some(Instant::now());
@@ -470,15 +470,15 @@ pub fn complete(
             QueueAction::Install => state.mark_installed(&id),
             QueueAction::Upgrade => state.mark_update_applied(&id),
             QueueAction::UpgradeAll => state.mark_all_updates_applied(),
-            QueueAction::OfficialInstall => {}
+            QueueAction::OpenSourceInstall => {}
         }
     }
 }
 
-pub fn complete_official(
+pub fn complete_opensource(
     state: &mut AppState,
     uid: u64,
-    result: Result<crate::official::OfficialOutcome, crate::official::OfficialError>,
+    result: Result<crate::opensource::OpenSourceOutcome, crate::opensource::OpenSourceError>,
 ) {
     let Some(item) = state.queue.iter_mut().find(|item| item.uid == uid) else {
         return;
@@ -491,28 +491,28 @@ pub fn complete_official(
             item.progress = 100.0;
             item.exit = Some(0);
             item.log = match outcome {
-                crate::official::OfficialOutcome::ScriptCompleted { log } => {
+                crate::opensource::OpenSourceOutcome::ScriptCompleted { log } => {
                     if !log.trim().is_empty() {
                         item.detail = Some(format!("$ {command}\n{log}"));
                     }
-                    tr!("official.success.script")
+                    tr!("opensource.success.script")
                 }
-                crate::official::OfficialOutcome::TerminalOpened => {
-                    tr!("official.success.terminal")
+                crate::opensource::OpenSourceOutcome::TerminalOpened => {
+                    tr!("opensource.success.terminal")
                 }
-                crate::official::OfficialOutcome::InstallerStarted { .. } => {
-                    tr!("official.success.installer")
+                crate::opensource::OpenSourceOutcome::InstallerStarted { .. } => {
+                    tr!("opensource.success.installer")
                 }
-                crate::official::OfficialOutcome::PackageInstalled { log, .. } => {
+                crate::opensource::OpenSourceOutcome::PackageInstalled { log, .. } => {
                     if !log.trim().is_empty() {
                         item.detail = Some(format!("$ {command}\n{log}"));
                     }
-                    tr!("official.success.installed")
+                    tr!("opensource.success.installed")
                 }
-                crate::official::OfficialOutcome::InstallerRebootRequired { .. } => {
-                    tr!("official.success.reboot")
+                crate::opensource::OpenSourceOutcome::InstallerRebootRequired { .. } => {
+                    tr!("opensource.success.reboot")
                 }
-                crate::official::OfficialOutcome::PackageManagerInstalled {
+                crate::opensource::OpenSourceOutcome::PackageManagerInstalled {
                     manager,
                     package_id,
                     log,
@@ -521,14 +521,14 @@ pub fn complete_official(
                         item.detail = Some(format!("$ {command}\n{log}"));
                     }
                     tr!(
-                        "official.success.package_manager",
+                        "opensource.success.package_manager",
                         manager = manager,
                         package_id = package_id
                     )
                 }
-                crate::official::OfficialOutcome::PortableInstalled { launch_path, .. } => {
+                crate::opensource::OpenSourceOutcome::PortableInstalled { launch_path, .. } => {
                     item.detail = Some(format!("$ {command}\n{}", launch_path.display()));
-                    tr!("official.success.portable_installed")
+                    tr!("opensource.success.portable_installed")
                 }
             };
         }
@@ -585,15 +585,15 @@ mod tests {
     }
 
     #[test]
-    fn official_results_preserve_snapshots_and_distinguish_actual_installation() {
+    fn opensource_results_preserve_snapshots_and_distinguish_actual_installation() {
         crate::ensure_zh_locale();
-        let mut state = state_with(&["official-app"]);
-        let app = crate::official::OfficialApp {
-            id: "official-app".to_owned(),
-            name: "Official App".to_owned(),
+        let mut state = state_with(&["opensource-app"]);
+        let app = crate::opensource::OpenSourceApp {
+            id: "opensource-app".to_owned(),
+            name: "OpenSource App".to_owned(),
             publisher: "Publisher".to_owned(),
             category: "tools".to_owned(),
-            summary: crate::official::LocalizedText {
+            summary: crate::opensource::LocalizedText {
                 zh_cn: "摘要".to_owned(),
                 zh_tw: "摘要".to_owned(),
                 en: "Summary".to_owned(),
@@ -603,72 +603,72 @@ mod tests {
             homepage: "https://example.com".to_owned(),
             mark: "O".to_owned(),
             accent: "#70d6a2".to_owned(),
-            source_repository: "https://github.com/example/official-app".to_owned(),
+            source_repository: "https://github.com/example/opensource-app".to_owned(),
             license: "MIT".to_owned(),
-            license_url: "https://raw.githubusercontent.com/example/official-app/main/LICENSE"
+            license_url: "https://raw.githubusercontent.com/example/opensource-app/main/LICENSE"
                 .to_owned(),
             variants: Vec::new(),
         };
-        let variant = crate::official::OfficialVariant {
-            id: "official-app-linux".to_owned(),
-            os: crate::official::OfficialOs::Linux,
-            architectures: vec![crate::official::OfficialArch::X86_64],
+        let variant = crate::opensource::OpenSourceVariant {
+            id: "opensource-app-linux".to_owned(),
+            os: crate::opensource::OpenSourceOs::Linux,
+            architectures: vec![crate::opensource::OpenSourceArch::X86_64],
             requires_admin: false,
             interactive: false,
             note: app.summary.clone(),
             source_url: app.homepage.clone(),
-            method: crate::official::OfficialMethod::GithubRelease {
+            method: crate::opensource::OpenSourceMethod::GithubRelease {
                 repository: "owner/repo".to_owned(),
                 packages: Vec::new(),
             },
             detection: None,
         };
-        let resolved = crate::official::ResolvedOfficialInstall {
+        let resolved = crate::opensource::ResolvedOpenSourceInstall {
             variant_id: variant.id.clone(),
             version: Some("v1.2.3".to_owned()),
-            file_name: "official.deb".to_owned(),
-            resolved_url: "https://github.com/owner/repo/releases/download/v1.2.3/official.deb"
+            file_name: "opensource.deb".to_owned(),
+            resolved_url: "https://github.com/owner/repo/releases/download/v1.2.3/opensource.deb"
                 .to_owned(),
             size: Some(42),
             sha256: "a".repeat(64),
-            format: crate::official::resolver::OfficialPackageFormat::Deb,
-            install: crate::official::resolver::OfficialInstallConfig::Package,
-            install_action: crate::official::resolver::OfficialInstallAction::InstallPackage,
+            format: crate::opensource::resolver::OpenSourcePackageFormat::Deb,
+            install: crate::opensource::resolver::OpenSourceInstallConfig::Package,
+            install_action: crate::opensource::resolver::OpenSourceInstallAction::InstallPackage,
             expected_signer: None,
             requires_admin: true,
         };
-        let dynamic = OfficialQueueSpec::resolved(&app, &variant, resolved.clone())
+        let dynamic = OpenSourceQueueSpec::resolved(&app, &variant, resolved.clone())
             .expect("matching confirmed snapshot");
         assert_eq!(dynamic.resolved.as_ref(), Some(&resolved));
         let mut wrong_variant = resolved;
         wrong_variant.variant_id = "another-variant".to_owned();
-        assert!(OfficialQueueSpec::resolved(&app, &variant, wrong_variant).is_none());
+        assert!(OpenSourceQueueSpec::resolved(&app, &variant, wrong_variant).is_none());
 
-        let mut dynamic_state = state_with(&["official-app"]);
-        let Enqueued::Added(dynamic_uid) = enqueue_official(&mut dynamic_state, dynamic.clone())
+        let mut dynamic_state = state_with(&["opensource-app"]);
+        let Enqueued::Added(dynamic_uid) = enqueue_opensource(&mut dynamic_state, dynamic.clone())
         else {
             panic!("enqueue confirmed dynamic snapshot");
         };
         assert_eq!(dynamic_state.queue[0].uid, dynamic_uid);
-        assert_eq!(dynamic_state.queue[0].official, Some(dynamic));
+        assert_eq!(dynamic_state.queue[0].opensource, Some(dynamic));
 
-        let spec = OfficialQueueSpec::new(&app, &variant);
-        let Enqueued::Added(uid) = enqueue_official(&mut state, spec.clone()) else {
-            panic!("enqueue official");
+        let spec = OpenSourceQueueSpec::new(&app, &variant);
+        let Enqueued::Added(uid) = enqueue_opensource(&mut state, spec.clone()) else {
+            panic!("enqueue opensource");
         };
         assert!(matches!(
-            enqueue_official(&mut state, spec),
+            enqueue_opensource(&mut state, spec),
             Enqueued::Duplicate(_)
         ));
         assert_eq!(
             state.queue[0].id,
-            "official:official-app:official-app-linux"
+            "opensource:opensource-app:opensource-app-linux"
         );
-        begin_official(&mut state, 0);
-        complete_official(
+        begin_opensource(&mut state, 0);
+        complete_opensource(
             &mut state,
             uid,
-            Ok(crate::official::OfficialOutcome::PortableInstalled {
+            Ok(crate::opensource::OpenSourceOutcome::PortableInstalled {
                 path: std::path::PathBuf::from("/tmp/example"),
                 launch_path: std::path::PathBuf::from("/tmp/bin/example"),
             }),
@@ -678,10 +678,10 @@ mod tests {
             state.queue[0].downloaded_path.as_deref(),
             Some(std::path::Path::new("/tmp/example"))
         );
-        complete_official(
+        complete_opensource(
             &mut state,
             uid,
-            Ok(crate::official::OfficialOutcome::PackageManagerInstalled {
+            Ok(crate::opensource::OpenSourceOutcome::PackageManagerInstalled {
                 manager: "flatpak".to_owned(),
                 package_id: "org.example.App".to_owned(),
                 log: "installed\nnotice".to_owned(),
@@ -694,17 +694,17 @@ mod tests {
                 .as_deref()
                 .is_some_and(|detail| detail.contains("installed\nnotice"))
         );
-        complete_official(
+        complete_opensource(
             &mut state,
             uid,
-            Ok(crate::official::OfficialOutcome::InstallerStarted {
+            Ok(crate::opensource::OpenSourceOutcome::InstallerStarted {
                 path: std::path::PathBuf::from("/tmp/setup.exe"),
             }),
         );
         assert_eq!(state.queue[0].log, "安装器已启动");
-        assert!(state.official.installed.is_empty());
+        assert!(state.opensource.installed.is_empty());
         assert!(
-            !crate::official::OfficialOutcome::InstallerStarted {
+            !crate::opensource::OpenSourceOutcome::InstallerStarted {
                 path: std::path::PathBuf::from("/tmp/setup.exe"),
             }
             .should_detect()

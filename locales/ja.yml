@@ -10,7 +10,7 @@ nav:
   sources: "ソース管理"
   settings: "設定"
   theme: "テーマ"
-  official: "オープンソースソフトウェア"
+  opensource: "オープンソースソフトウェア"
   queue: "インストール キュー"
 
 status:
@@ -27,7 +27,7 @@ status:
   sources_count: "ソース %{count}"
   queue_count: "キュー %{count}"
   settings: "設定"
-  official_ready: "カタログ %{version}（%{count} 件）"
+  opensource_ready: "カタログ %{version}（%{count} 件）"
 
 filter:
   all: "すべて"
@@ -117,7 +117,7 @@ queue:
     install: "インストール"
     upgrade: "更新"
     upgrade_all: "すべて更新"
-    official_install: "オープンソースソフトウェアのインストール"
+    opensource_install: "オープンソースソフトウェアのインストール"
   row:
     pending: "待機中"
     running: "実行中"
@@ -298,21 +298,21 @@ notification:
   source_added: "ソースを追加しました"
   source_updated: "ソースを更新しました"
   source_removed: "ソースを削除しました"
-  official_variant_missing: "インストール方法が変更されました。カタログを更新して再試行してください。"
-  official_submission_unavailable: "カタログの準備ができていないため、まだソフトウェアを送信できません。"
-  official_name_empty: "ソフトウェア名を入力してください"
-  official_source_url_invalid: "有効な HTTPS のソースリポジトリリンクを入力してください"
-  official_license_url_invalid: "有効な HTTPS のライセンス原文リンクを入力してください"
-  official_install_url_invalid: "有効な HTTPS の公式インストール手順リンクを入力してください"
-  official_license_invalid: "OSI 承認済みで非推奨ではないライセンスのみを使用した有効な SPDX 式を入力してください"
-  official_submission_invalid: "送信リンクを作成できません。カタログのアドレスを確認してください。"
+  opensource_variant_missing: "インストール方法が変更されました。カタログを更新して再試行してください。"
+  opensource_submission_unavailable: "カタログの準備ができていないため、まだソフトウェアを送信できません。"
+  opensource_name_empty: "ソフトウェア名を入力してください"
+  opensource_source_url_invalid: "有効な HTTPS のソースリポジトリリンクを入力してください"
+  opensource_license_url_invalid: "有効な HTTPS のライセンス原文リンクを入力してください"
+  opensource_install_url_invalid: "有効な HTTPS の公式インストール手順リンクを入力してください"
+  opensource_license_invalid: "OSI 承認済みで非推奨ではないライセンスのみを使用した有効な SPDX 式を入力してください"
+  opensource_submission_invalid: "送信リンクを作成できません。カタログのアドレスを確認してください。"
 
 placeholder:
   backend_path: "空の場合は自動検出"
   source_name: "例：contoso"
-  official_name: "例：Deno"
-  official_license: "MIT OR Apache-2.0"
-  official_note: "公式サイト、対応プラットフォーム、その他の説明（任意）"
+  opensource_name: "例：Deno"
+  opensource_license: "MIT OR Apache-2.0"
+  opensource_note: "公式サイト、対応プラットフォーム、その他の説明（任意）"
 
 error:
   not_found: "%{backend} が見つかりません（パッケージマネージャーがインストールされていることを確認してください）"
@@ -351,7 +351,7 @@ exitcode:
   no_upgrade_support: "このパッケージはアップグレードをサポートしていません"
   unknown: "不明なエラー"
 
-official:
+opensource:
   title: "オープンソースソフトウェア"
   subtitle: "検証可能なソースとライセンスのメタデータを備えたオープンソースソフトウェアを、透明性の高い手順でインストール"
   search_placeholder: "オープンソースソフトウェアを検索"
@@ -367,7 +367,7 @@ official:
   group_count: "%{count} 件"
   empty: "一致するソフトウェアが見つかりません"
   empty_hint: "別の名前、「すべてのソフトウェア」、または別のプラットフォームをお試しください。"
-  official: "オープンソース"
+  opensource: "オープンソース"
   details: "詳細を見る ›"
   admin_required: "認証が必要"
   current_user: "現在のユーザー"
@@ -395,9 +395,7 @@ official:
     admin: "管理者の認証が必要な場合があります"
     interactive: "対話式"
     non_interactive: "非対話式で実行"
-    command: "実行する公式コマンド"
-    download_url: "公式アドレス"
-    resolved_url: "確認済みダウンロード URL"
+    source_payload: "インストール元"
     install: "ダウンロードしてインストールすることを確認"
     install_portable: "ポータブル版をインストール"
     installer_only: "インストーラーを開く"
@@ -405,16 +403,7 @@ official:
     copy: "コピー"
     no_sha: "カタログに SHA-256 がないため、ダウンロード後にファイルの整合性を検証できません。"
     queue: "インストール キューに追加"
-    semantic_terminal: "表示されるターミナルでこのコマンドを実行します。ターミナルの起動はインストール完了を意味しません。"
-    semantic_script: "上記の公式スクリプトを実行します。スクリプトの正常終了は、自動的にソフトウェアのインストール完了を意味しません。"
-    semantic_installer: "公式インストーラーをダウンロードして起動します。起動はインストール完了を意味しません。"
-    semantic_package: "公式パッケージをダウンロードして保存するだけで、自動的にはインストールしません。"
-    semantic_portable: "ポータブル版を検証してユーザーディレクトリにインストールします。自動的には実行しません。"
-    semantic_package_install: "パッケージを検証し、システムのパッケージマネージャーと認証フローでインストールします。正常終了を確認した後のみ完了と報告します。"
-    semantic_open_installer: "公式インストーラーまたはディスクイメージを検証して開きます。その後のインストールはご自身で完了してください。開いたことはインストール完了として報告しません。"
   resolve:
-    resolving: "このプラットフォーム向けの最新安定版を公式 GitHub Releases から確認しています…"
-    failed_short: "最新のインストーラーを安全に特定できませんでした。再試行してください。ダウンロード URL は推測しません。"
     retry: "再解決"
     not_ready: "リリースの解決が完了するまでお待ちください"
     unsupported_host: "この OS またはアーキテクチャはサポートされていません"

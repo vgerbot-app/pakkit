@@ -35,7 +35,7 @@ pub fn append(event: &str, message: &str) {
 
 /// Open a log file with the OS default handler.
 pub fn open_with_default_app(path: &Path) {
-    if let Err(error) = crate::official::open_path(path) {
+    if let Err(error) = crate::opensource::open_path(path) {
         append("error", &format!("open {} · {error}", path.display()));
     }
 }

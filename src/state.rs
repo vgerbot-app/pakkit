@@ -20,7 +20,7 @@ pub enum Route {
     Categories,
     Category(CategoryId),
     Search,
-    OfficialInstall,
+    OpenSourceInstall,
     Installed,
     Updates,
     Sources,
@@ -34,7 +34,7 @@ impl Route {
             Route::Home => "home",
             Route::Categories | Route::Category(_) => "categories",
             Route::Search => "search",
-            Route::OfficialInstall => "official-install",
+            Route::OpenSourceInstall => "opensource-install",
             Route::Installed => "installed",
             Route::Updates => "updates",
             Route::Sources => "sources",
@@ -380,7 +380,7 @@ pub struct AppState {
     /// Why the backend is unavailable, when it is. The app still runs and
     /// every data view shows an empty state.
     pub backend_error: Option<String>,
-    pub official: crate::official::OfficialCatalogState,
+    pub opensource: crate::opensource::OpenSourceCatalogState,
 }
 
 impl Default for AppState {
@@ -410,7 +410,7 @@ impl Default for AppState {
             capabilities: Capabilities::default(),
             searching: false,
             backend_error: None,
-            official: crate::official::OfficialCatalogState::default(),
+            opensource: crate::opensource::OpenSourceCatalogState::default(),
         }
     }
 }
@@ -615,21 +615,21 @@ impl AppState {
                 }
             }
             Route::Installed => tr!("status.installed_mgmt"),
-            Route::OfficialInstall => {
-                let count = crate::official::visible_official_apps_for_language(
-                    &self.official,
+            Route::OpenSourceInstall => {
+                let count = crate::opensource::visible_opensource_apps_for_language(
+                    &self.opensource,
                     &self.settings.language,
                 )
                 .len();
                 let version = self
-                    .official
+                    .opensource
                     .catalog
                     .as_ref()
                     .map_or("—", |catalog| catalog.catalog_version.as_str());
-                let os = self.official.os.map_or("—", |os| os.label());
-                let arch = self.official.arch.map_or("—", |arch| arch.label());
+                let os = self.opensource.os.map_or("—", |os| os.label());
+                let arch = self.opensource.arch.map_or("—", |arch| arch.label());
                 tr!(
-                    "status.official_ready",
+                    "status.opensource_ready",
                     version = version,
                     count = count,
                     os = os,

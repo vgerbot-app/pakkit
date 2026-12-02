@@ -468,14 +468,14 @@ fn command_block(
 
 /// 开源软件详情 — snapshot the selected catalog variant, show exactly what
 /// will run or download, and only enqueue after explicit confirmation.
-pub fn official_detail(
+pub fn opensource_detail(
     view: &mut AppView,
     variant_id: &str,
     window: &mut Window,
     cx: &mut Context<AppView>,
 ) {
-    view.prepare_official(variant_id, cx);
-    let selected = view.state.official.catalog.as_ref().and_then(|catalog| {
+    view.prepare_opensource(variant_id, cx);
+    let selected = view.state.opensource.catalog.as_ref().and_then(|catalog| {
         catalog.apps.iter().find_map(|app| {
             app.variants
                 .iter()
@@ -485,7 +485,7 @@ pub fn official_detail(
     });
     let Some((app, variant)) = selected else {
         window.push_notification(
-            Notification::error(tr!("notification.official_variant_missing")),
+            Notification::error(tr!("notification.opensource_variant_missing")),
             cx,
         );
         return;
@@ -493,7 +493,7 @@ pub fn official_detail(
     let language = view.state.settings.language.clone();
     let dynamic = matches!(
         &variant.method,
-        crate::official::OfficialMethod::GithubRelease { .. }
+        crate::opensource::OpenSourceMethod::GithubRelease { .. }
     );
     let queue_id = variant.id.clone();
     let resolution_id = variant.id.clone();
@@ -512,21 +512,21 @@ pub fn official_detail(
         let queue_id = queue_id.clone();
         let resolution = this
             .read_with(cx, |view, _| {
-                view.state.official.resolutions.get(&resolution_id).cloned()
+                view.state.opensource.resolutions.get(&resolution_id).cloned()
             })
             .ok()
             .flatten();
         let resolved = match &resolution {
-            Some(crate::official::OfficialResolutionState::Resolved(resolved)) => Some(resolved),
+            Some(crate::opensource::OpenSourceResolutionState::Resolved(resolved)) => Some(resolved),
             _ => None,
         };
         let resolving = dynamic
             && !matches!(
                 &resolution,
-                Some(crate::official::OfficialResolutionState::Resolved(_))
+                Some(crate::opensource::OpenSourceResolutionState::Resolved(_))
             );
         let failed_message = match &resolution {
-            Some(crate::official::OfficialResolutionState::Failed(message)) => {
+            Some(crate::opensource::OpenSourceResolutionState::Failed(message)) => {
                 Some(message.clone())
             }
             _ => None,
@@ -534,9 +534,9 @@ pub fn official_detail(
         let resolution_failed = failed_message.is_some();
 
         let accent = Palette::from_hex(&app.accent);
-        let (method_label, _) = official_method_labels(&variant.method);
+        let (method_label, _) = opensource_method_labels(&variant.method);
         let method_label = if dynamic {
-            tr!("official.method.release")
+            tr!("opensource.method.release")
         } else {
             method_label
         };
@@ -544,8 +544,8 @@ pub fn official_detail(
             resolved.resolved_url.clone()
         } else {
             match &variant.method {
-                crate::official::OfficialMethod::Script { command, .. } => command.clone(),
-                crate::official::OfficialMethod::PackageManager {
+                crate::opensource::OpenSourceMethod::Script { command, .. } => command.clone(),
+                crate::opensource::OpenSourceMethod::PackageManager {
                     manager,
                     package_id,
                     source,
@@ -556,101 +556,54 @@ pub fn official_detail(
                     package_id,
                     source.as_deref().map_or_else(String::new, |source| format!("\n{source}"))
                 ),
-                crate::official::OfficialMethod::Portable { url, sha256, .. } => {
+                crate::opensource::OpenSourceMethod::Portable { url, sha256, .. } => {
                     format!("{url}\nSHA-256: {sha256}")
                 }
-                crate::official::OfficialMethod::GithubRelease { repository, .. } => {
+                crate::opensource::OpenSourceMethod::GithubRelease { repository, .. } => {
                     repository.clone()
                 }
             }
         };
-        let payload_label = if dynamic && resolved.is_some() {
-            tr!("official.detail.resolved_url")
-        } else if dynamic {
-            tr!("official.detail.download_url")
-        } else if matches!(
-            variant.method,
-            crate::official::OfficialMethod::Script { .. }
-        ) {
-            tr!("official.detail.command")
-        } else {
-            tr!("official.detail.download_url")
-        };
+        let payload_label = tr!("opensource.detail.source_payload");
         let shell_label = if dynamic {
             "GitHub Release".to_owned()
         } else {
             match &variant.method {
-                crate::official::OfficialMethod::Script {
-                    shell: crate::official::OfficialShell::Powershell,
+                crate::opensource::OpenSourceMethod::Script {
+                    shell: crate::opensource::OpenSourceShell::Powershell,
                     ..
                 } => "PowerShell".to_owned(),
-                crate::official::OfficialMethod::Script { .. } => "Shell".to_owned(),
-                crate::official::OfficialMethod::PackageManager { manager, .. } => {
+                crate::opensource::OpenSourceMethod::Script { .. } => "Shell".to_owned(),
+                crate::opensource::OpenSourceMethod::PackageManager { manager, .. } => {
                     manager.label().to_owned()
                 }
-                crate::official::OfficialMethod::Portable { .. } => {
-                    tr!("official.detail.https_direct")
+                crate::opensource::OpenSourceMethod::Portable { .. } => {
+                    tr!("opensource.detail.https_direct")
                 }
-                crate::official::OfficialMethod::GithubRelease { .. } => unreachable!(),
-            }
-        };
-        let action_semantics = if dynamic {
-            if let Some(resolved) = resolved {
-                match resolved.install_action {
-                    crate::official::resolver::OfficialInstallAction::InstallPackage => {
-                        tr!("official.detail.semantic_package_install")
-                    }
-                    crate::official::resolver::OfficialInstallAction::RunInstaller
-                    | crate::official::resolver::OfficialInstallAction::OpenInstaller => {
-                        tr!("official.detail.semantic_open_installer")
-                    }
-                    crate::official::resolver::OfficialInstallAction::InstallPortable => {
-                        tr!("official.detail.semantic_portable")
-                    }
-                }
-            } else if failed_message.is_some() {
-                tr!("official.resolve.failed_short")
-            } else {
-                tr!("official.resolve.resolving")
-            }
-        } else {
-            match &variant.method {
-                crate::official::OfficialMethod::Script { .. } if variant.interactive => {
-                    tr!("official.detail.semantic_terminal")
-                }
-                crate::official::OfficialMethod::Script { .. } => {
-                    tr!("official.detail.semantic_script")
-                }
-                crate::official::OfficialMethod::PackageManager { .. } => {
-                    tr!("official.detail.semantic_package_install")
-                }
-                crate::official::OfficialMethod::Portable { .. } => {
-                    tr!("official.detail.semantic_portable")
-                }
-                crate::official::OfficialMethod::GithubRelease { .. } => unreachable!(),
+                crate::opensource::OpenSourceMethod::GithubRelease { .. } => unreachable!(),
             }
         };
         let portable_sha = match &variant.method {
-            crate::official::OfficialMethod::Portable { sha256, .. } => {
+            crate::opensource::OpenSourceMethod::Portable { sha256, .. } => {
                 Some(format!("SHA-256: {sha256}"))
             }
             _ => None,
         };
         let resolved_metadata = resolved.map(|resolved| {
             let size = resolved.size.map_or_else(
-                || tr!("official.resolve.unknown_size"),
+                || tr!("opensource.resolve.unknown_size"),
                 |size| format!("{size} bytes / {:.1} MiB", size as f64 / 1024.0 / 1024.0),
             );
             format!(
                 "{}\n{}\n{}\nSHA-256: {}\n{}: {}",
                 tr!(
-                    "official.resolve.version",
+                    "opensource.resolve.version",
                     version = resolved.version.as_deref().unwrap_or("-")
                 ),
-                tr!("official.resolve.file", file = resolved.file_name),
-                tr!("official.resolve.size", size = size),
+                tr!("opensource.resolve.file", file = resolved.file_name),
+                tr!("opensource.resolve.size", size = size),
                 resolved.sha256,
-                tr!("official.resolve.format"),
+                tr!("opensource.resolve.format"),
                 resolved.format.extension().to_ascii_uppercase(),
             )
         });
@@ -728,60 +681,47 @@ pub fn official_detail(
                                     PillKind::Ok
                                 },
                                 if requires_admin {
-                                    tr!("official.detail.admin")
+                                    tr!("opensource.detail.admin")
                                 } else {
-                                    tr!("official.current_user")
+                                    tr!("opensource.current_user")
                                 },
                             ))
                             .child(widgets::pill(
                                 &p,
                                 PillKind::Line,
                                 if variant.interactive {
-                                    tr!("official.detail.interactive")
+                                    tr!("opensource.detail.interactive")
                                 } else {
-                                    tr!("official.detail.non_interactive")
+                                    tr!("opensource.detail.non_interactive")
                                 },
                             )),
                     )
-                    .child(official_link_row(
+                    .child(opensource_link_row(
                         &p,
-                        tr!("official.detail.source"),
+                        tr!("opensource.detail.source"),
                         variant.source_url.clone(),
                         source_view,
                     ))
-                    .child(official_link_row(
+                    .child(opensource_link_row(
                         &p,
-                        tr!("official.detail.homepage"),
+                        tr!("opensource.detail.homepage"),
                         app.homepage.clone(),
                         homepage_view,
                     ))
-                    .child(official_link_row(
+                    .child(opensource_link_row(
                         &p,
-                        tr!("official.detail.source_repository"),
+                        tr!("opensource.detail.source_repository"),
                         app.source_repository.clone(),
                         repository_view,
                     ))
-                    .child(official_license_row(
+                    .child(opensource_license_row(
                         &p,
-                        tr!("official.detail.license"),
+                        tr!("opensource.detail.license"),
                         app.license_url.clone(),
                         license_view,
                         app.license.clone(),
                     ))
-                    .child(
-                        div()
-                            .flex()
-                            .items_start()
-                            .gap(px(8.))
-                            .p(px(10.))
-                            .rounded(px(9.))
-                            .bg(p.surface2)
-                            .text_size(px(FONT_META))
-                            .text_color(p.ink2)
-                            .child(icon(IconKey::Info, px(14.), p.accent))
-                            .child(action_semantics),
-                    )
-                    .child(official_payload_block(
+                    .child(opensource_payload_block(
                         &p,
                         &payload_label,
                         &shell_label,
@@ -852,14 +792,14 @@ pub fn official_detail(
                             widgets::btn(
                                 cx,
                                 &p,
-                                "official-detail-retry",
+                                "opensource-detail-retry",
                                 BtnKind::Outline,
                                 BtnSize::Regular,
-                                tr!("official.resolve.retry"),
+                                tr!("opensource.resolve.retry"),
                             )
                             .on_click(move |_, _, cx| {
                                 let _ = retry_view.update(cx, |this, cx| {
-                                    this.retry_official_resolution(&retry_id, cx);
+                                    this.retry_opensource_resolution(&retry_id, cx);
                                 });
                             }),
                         )
@@ -868,7 +808,7 @@ pub fn official_detail(
                         widgets::btn(
                             cx,
                             &p,
-                            "official-detail-cancel",
+                            "opensource-detail-cancel",
                             BtnKind::Outline,
                             BtnSize::Regular,
                             tr!("common.cancel"),
@@ -879,33 +819,33 @@ pub fn official_detail(
                         widgets::btn(
                             cx,
                             &p,
-                            "official-detail-queue",
+                            "opensource-detail-queue",
                             BtnKind::Primary,
                             BtnSize::Regular,
                             if matches!(
                                 &variant.method,
-                                crate::official::OfficialMethod::Portable { .. }
+                                crate::opensource::OpenSourceMethod::Portable { .. }
                             ) || resolved.is_some_and(|resolved| {
                                 resolved.install_action
-                                    == crate::official::resolver::OfficialInstallAction::InstallPortable
+                                    == crate::opensource::resolver::OpenSourceInstallAction::InstallPortable
                             }) {
-                                tr!("official.detail.install_portable")
+                                tr!("opensource.detail.install_portable")
                             } else if resolved.is_some_and(|resolved| {
                                 matches!(
                                     resolved.install_action,
-                                    crate::official::resolver::OfficialInstallAction::RunInstaller
-                                        | crate::official::resolver::OfficialInstallAction::OpenInstaller
+                                    crate::opensource::resolver::OpenSourceInstallAction::RunInstaller
+                                        | crate::opensource::resolver::OpenSourceInstallAction::OpenInstaller
                                 )
                             }) {
-                                tr!("official.detail.installer_only")
+                                tr!("opensource.detail.installer_only")
                             } else {
-                                tr!("official.detail.install")
+                                tr!("opensource.detail.install")
                             },
                         )
                         .disabled(resolving)
                         .on_click(move |_, window, cx| {
                             let _ = queue_view.update(cx, |this, cx| {
-                                this.enqueue_official(&queue_id, window, cx);
+                                this.enqueue_opensource(&queue_id, window, cx);
                             });
                             window.close_dialog(cx);
                         }),
@@ -915,27 +855,27 @@ pub fn official_detail(
     });
 }
 
-fn official_method_labels(method: &crate::official::OfficialMethod) -> (String, String) {
+fn opensource_method_labels(method: &crate::opensource::OpenSourceMethod) -> (String, String) {
     match method {
-        crate::official::OfficialMethod::Script { .. } => {
-            (tr!("official.method.script"), tr!("official.action.script"))
+        crate::opensource::OpenSourceMethod::Script { .. } => {
+            (tr!("opensource.method.script"), tr!("opensource.action.script"))
         }
-        crate::official::OfficialMethod::PackageManager { .. } => (
-            tr!("official.method.package_manager"),
-            tr!("official.detail.install"),
+        crate::opensource::OpenSourceMethod::PackageManager { .. } => (
+            tr!("opensource.method.package_manager"),
+            tr!("opensource.detail.install"),
         ),
-        crate::official::OfficialMethod::GithubRelease { .. } => (
-            tr!("official.method.release"),
-            tr!("official.detail.install"),
+        crate::opensource::OpenSourceMethod::GithubRelease { .. } => (
+            tr!("opensource.method.release"),
+            tr!("opensource.detail.install"),
         ),
-        crate::official::OfficialMethod::Portable { .. } => (
-            tr!("official.method.portable"),
-            tr!("official.detail.install_portable"),
+        crate::opensource::OpenSourceMethod::Portable { .. } => (
+            tr!("opensource.method.portable"),
+            tr!("opensource.detail.install_portable"),
         ),
     }
 }
 
-fn official_link_row(
+fn opensource_link_row(
     p: &Palette,
     label: String,
     url: String,
@@ -958,7 +898,7 @@ fn official_link_row(
         )
         .child(
             div()
-                .id(SharedString::from(format!("official-link-{url}")))
+                .id(SharedString::from(format!("opensource-link-{url}")))
                 .flex_1()
                 .min_w_0()
                 .text_size(px(FONT_META))
@@ -967,14 +907,14 @@ fn official_link_row(
                 .hover(|this| this.underline())
                 .on_click(move |_, window, cx| {
                     let _ = view.update(cx, |this, cx| {
-                        this.open_official_url(open_url.clone(), window, cx);
+                        this.open_opensource_url(open_url.clone(), window, cx);
                     });
                 })
                 .child(url),
         )
 }
 
-fn official_license_row(
+fn opensource_license_row(
     p: &Palette,
     label: String,
     url: String,
@@ -985,7 +925,7 @@ fn official_license_row(
         .flex()
         .flex_col()
         .gap(px(8.))
-        .child(official_link_row(p, label, url, view))
+        .child(opensource_link_row(p, label, url, view))
         .child(
             div()
                 .px(px(10.))
@@ -995,7 +935,7 @@ fn official_license_row(
         )
 }
 
-fn official_payload_block(
+fn opensource_payload_block(
     p: &Palette,
     label: &str,
     kind: &str,
@@ -1025,7 +965,7 @@ fn official_payload_block(
                         .child(kind.to_owned())
                         .child(
                             widgets::icon_btn(
-                                "official-copy",
+                                "opensource-copy",
                                 IconKey::Copy,
                                 24.,
                                 p.muted,
@@ -1052,29 +992,29 @@ fn official_payload_block(
 
 /// 提交开源软件 — validate locally, then open the catalog's prefilled GitHub
 /// issue URL. Opening the browser is not reported as a completed submission.
-pub fn official_submission(view: &mut AppView, window: &mut Window, cx: &mut Context<AppView>) {
+pub fn opensource_submission(view: &mut AppView, window: &mut Window, cx: &mut Context<AppView>) {
     let Some(base) = view
         .state
-        .official
+        .opensource
         .catalog
         .as_ref()
         .map(|catalog| catalog.submission_url.clone())
     else {
         window.push_notification(
-            Notification::error(tr!("notification.official_submission_unavailable")),
+            Notification::error(tr!("notification.opensource_submission_unavailable")),
             cx,
         );
         return;
     };
     let name_input =
-        cx.new(|cx| InputState::new(window, cx).placeholder(tr!("placeholder.official_name")));
+        cx.new(|cx| InputState::new(window, cx).placeholder(tr!("placeholder.opensource_name")));
     let repository_input = cx.new(|cx| InputState::new(window, cx).placeholder("https://…"));
     let license_input =
-        cx.new(|cx| InputState::new(window, cx).placeholder(tr!("placeholder.official_license")));
+        cx.new(|cx| InputState::new(window, cx).placeholder(tr!("placeholder.opensource_license")));
     let license_url_input = cx.new(|cx| InputState::new(window, cx).placeholder("https://…"));
     let install_url_input = cx.new(|cx| InputState::new(window, cx).placeholder("https://…"));
     let note_input =
-        cx.new(|cx| InputState::new(window, cx).placeholder(tr!("placeholder.official_note")));
+        cx.new(|cx| InputState::new(window, cx).placeholder(tr!("placeholder.opensource_note")));
     let this = cx.weak_entity();
 
     window.open_dialog(cx, move |dialog, _, cx| {
@@ -1092,14 +1032,14 @@ pub fn official_submission(view: &mut AppView, window: &mut Window, cx: &mut Con
             .title(
                 div()
                     .text_size(px(FONT_SECTION))
-                    .child(tr!("official.submission.title"))
+                    .child(tr!("opensource.submission.title"))
                     .child(
                         div()
                             .mt(px(3.))
                             .text_size(px(FONT_META))
                             .font_normal()
                             .text_color(p.muted)
-                            .child(tr!("official.submission.subtitle")),
+                            .child(tr!("opensource.submission.subtitle")),
                     ),
             )
             .child(
@@ -1109,32 +1049,32 @@ pub fn official_submission(view: &mut AppView, window: &mut Window, cx: &mut Con
                     .gap(px(12.))
                     .child(form_field(
                         &p,
-                        &tr!("official.submission.name"),
+                        &tr!("opensource.submission.name"),
                         Input::new(&name_input).into_any_element(),
                     ))
                     .child(form_field(
                         &p,
-                        &tr!("official.submission.source_repository"),
+                        &tr!("opensource.submission.source_repository"),
                         Input::new(&repository_input).into_any_element(),
                     ))
                     .child(form_field(
                         &p,
-                        &tr!("official.submission.license"),
+                        &tr!("opensource.submission.license"),
                         Input::new(&license_input).into_any_element(),
                     ))
                     .child(form_field(
                         &p,
-                        &tr!("official.submission.license_url"),
+                        &tr!("opensource.submission.license_url"),
                         Input::new(&license_url_input).into_any_element(),
                     ))
                     .child(form_field(
                         &p,
-                        &tr!("official.submission.install_url"),
+                        &tr!("opensource.submission.install_url"),
                         Input::new(&install_url_input).into_any_element(),
                     ))
                     .child(form_field(
                         &p,
-                        &tr!("official.submission.note"),
+                        &tr!("opensource.submission.note"),
                         Input::new(&note_input).into_any_element(),
                     ))
                     .child(
@@ -1142,7 +1082,7 @@ pub fn official_submission(view: &mut AppView, window: &mut Window, cx: &mut Con
                             .text_size(px(FONT_META))
                             .line_height(relative(1.5))
                             .text_color(p.muted)
-                            .child(tr!("official.submission.hint")),
+                            .child(tr!("opensource.submission.hint")),
                     ),
             )
             .footer(
@@ -1154,7 +1094,7 @@ pub fn official_submission(view: &mut AppView, window: &mut Window, cx: &mut Con
                         widgets::btn(
                             cx,
                             &p,
-                            "official-submit-cancel",
+                            "opensource-submit-cancel",
                             BtnKind::Outline,
                             BtnSize::Regular,
                             tr!("common.cancel"),
@@ -1165,10 +1105,10 @@ pub fn official_submission(view: &mut AppView, window: &mut Window, cx: &mut Con
                         widgets::btn(
                             cx,
                             &p,
-                            "official-submit-open",
+                            "opensource-submit-open",
                             BtnKind::Primary,
                             BtnSize::Regular,
-                            tr!("official.submission.open"),
+                            tr!("opensource.submission.open"),
                         )
                         .on_click(move |_, window, cx| {
                             let name = name_input.read(cx).value().trim().to_owned();
@@ -1180,7 +1120,7 @@ pub fn official_submission(view: &mut AppView, window: &mut Window, cx: &mut Con
                             let note = note_input.read(cx).value().trim().to_owned();
                             if name.is_empty() {
                                 window.push_notification(
-                                    Notification::error(tr!("notification.official_name_empty")),
+                                    Notification::error(tr!("notification.opensource_name_empty")),
                                     cx,
                                 );
                                 return;
@@ -1191,11 +1131,11 @@ pub fn official_submission(view: &mut AppView, window: &mut Window, cx: &mut Con
                                 })
                             };
                             let invalid_url = if !valid_https(&source_repository) {
-                                Some("notification.official_source_url_invalid")
+                                Some("notification.opensource_source_url_invalid")
                             } else if !valid_https(&license_url) {
-                                Some("notification.official_license_url_invalid")
+                                Some("notification.opensource_license_url_invalid")
                             } else if !valid_https(&install_url) {
-                                Some("notification.official_install_url_invalid")
+                                Some("notification.opensource_install_url_invalid")
                             } else {
                                 None
                             };
@@ -1203,16 +1143,16 @@ pub fn official_submission(view: &mut AppView, window: &mut Window, cx: &mut Con
                                 window.push_notification(Notification::error(tr!(key)), cx);
                                 return;
                             }
-                            if crate::official::validate_open_source_license(&license).is_err() {
+                            if crate::opensource::validate_open_source_license(&license).is_err() {
                                 window.push_notification(
                                     Notification::error(tr!(
-                                        "notification.official_license_invalid"
+                                        "notification.opensource_license_invalid"
                                     )),
                                     cx,
                                 );
                                 return;
                             }
-                            match crate::official::submission_url(
+                            match crate::opensource::submission_url(
                                 &base,
                                 &name,
                                 &source_repository,
@@ -1223,14 +1163,14 @@ pub fn official_submission(view: &mut AppView, window: &mut Window, cx: &mut Con
                             ) {
                                 Ok(url) => {
                                     let _ = submit_view.update(cx, |this, cx| {
-                                        this.open_official_url(url, window, cx);
+                                        this.open_opensource_url(url, window, cx);
                                     });
                                     window.close_dialog(cx);
                                 }
                                 Err(_) => {
                                     window.push_notification(
                                         Notification::error(tr!(
-                                            "notification.official_submission_invalid"
+                                            "notification.opensource_submission_invalid"
                                         )),
                                         cx,
                                     );

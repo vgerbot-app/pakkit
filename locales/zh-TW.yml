@@ -10,7 +10,7 @@ nav:
   sources: "來源管理"
   settings: "設定"
   theme: "佈景主題"
-  official: "開源軟體"
+  opensource: "開源軟體"
   queue: "安裝佇列"
 
 status:
@@ -27,7 +27,7 @@ status:
   sources_count: "來源 %{count}"
   queue_count: "佇列 %{count}"
   settings: "設定"
-  official_ready: "目錄 %{version}（%{count} 款軟體）"
+  opensource_ready: "目錄 %{version}（%{count} 款軟體）"
 
 filter:
   all: "全部"
@@ -117,7 +117,7 @@ queue:
     install: "安裝"
     upgrade: "更新"
     upgrade_all: "全部升級"
-    official_install: "開源軟體安裝"
+    opensource_install: "開源軟體安裝"
   row:
     pending: "等待中"
     running: "進行中"
@@ -298,21 +298,21 @@ notification:
   source_added: "來源已新增"
   source_updated: "來源已更新"
   source_removed: "來源已刪除"
-  official_variant_missing: "此軟體安裝方式已變更，請重新整理目錄後再試"
-  official_submission_unavailable: "目錄尚未就緒，暫時無法提交軟體"
-  official_name_empty: "軟體名稱不可為空"
-  official_source_url_invalid: "請輸入有效的 HTTPS 原始碼儲存庫連結"
-  official_license_url_invalid: "請輸入有效的 HTTPS 授權條款原文連結"
-  official_install_url_invalid: "請輸入有效的 HTTPS 官方安裝文件連結"
-  official_license_invalid: "請輸入有效的 SPDX 授權運算式，且所有授權均須獲 OSI 核准且未棄用"
-  official_submission_invalid: "無法產生軟體提交連結，請檢查目錄網址"
+  opensource_variant_missing: "此軟體安裝方式已變更，請重新整理目錄後再試"
+  opensource_submission_unavailable: "目錄尚未就緒，暫時無法提交軟體"
+  opensource_name_empty: "軟體名稱不可為空"
+  opensource_source_url_invalid: "請輸入有效的 HTTPS 原始碼儲存庫連結"
+  opensource_license_url_invalid: "請輸入有效的 HTTPS 授權條款原文連結"
+  opensource_install_url_invalid: "請輸入有效的 HTTPS 官方安裝文件連結"
+  opensource_license_invalid: "請輸入有效的 SPDX 授權運算式，且所有授權均須獲 OSI 核准且未棄用"
+  opensource_submission_invalid: "無法產生軟體提交連結，請檢查目錄網址"
 
 placeholder:
   backend_path: "留空則自動偵測"
   source_name: "例如 contoso"
-  official_name: "例如：Deno"
-  official_license: "MIT OR Apache-2.0"
-  official_note: "官網、支援平台或其他說明（選填）"
+  opensource_name: "例如：Deno"
+  opensource_license: "MIT OR Apache-2.0"
+  opensource_note: "官網、支援平台或其他說明（選填）"
 
 error:
   not_found: "找不到 %{backend}（請確認已安裝對應的套件管理器）"
@@ -351,7 +351,7 @@ exitcode:
   no_upgrade_support: "該套件不支援升級"
   unknown: "未知錯誤"
 
-official:
+opensource:
   title: "開源軟體"
   subtitle: "探索具有可驗證原始碼與授權元數據的開源軟體，安裝過程清晰可見"
   search_placeholder: "搜尋開源軟體"
@@ -367,7 +367,7 @@ official:
   group_count: "%{count} 款"
   empty: "找不到相關軟體"
   empty_hint: "試試軟體名稱，或切換到「全部軟體」分類或其他平台。"
-  official: "開源"
+  opensource: "開源"
   details: "檢視詳情 ›"
   admin_required: "需要授權"
   current_user: "目前使用者"
@@ -395,9 +395,7 @@ official:
     admin: "可能需要系統管理員授權"
     interactive: "需要互動"
     non_interactive: "非互動執行"
-    command: "將執行的官方命令"
-    download_url: "官方網址"
-    resolved_url: "已確認的下載網址"
+    source_payload: "安裝來源"
     install: "確認下載並安裝"
     install_portable: "安裝可攜版"
     installer_only: "開啟安裝程式"
@@ -405,16 +403,7 @@ official:
     copy: "複製"
     no_sha: "目錄未提供 SHA-256，下載後無法驗證檔案完整性。"
     queue: "加入安裝佇列"
-    semantic_terminal: "將開啟可見終端機執行此命令；啟動終端機不代表安裝已完成。"
-    semantic_script: "將執行上述官方指令碼；指令碼成功結束不自動等同於軟體已安裝。"
-    semantic_installer: "將下載並啟動官方安裝程式；啟動安裝程式不代表安裝已完成。"
-    semantic_package: "僅下載並儲存官方安裝包，不會自動安裝。"
-    semantic_portable: "將驗證可攜版並安裝到使用者目錄，不會自動執行。"
-    semantic_package_install: "將驗證安裝包，並透過系統套件管理器與授權流程安裝；等待成功結束後才回報安裝完成。"
-    semantic_open_installer: "將驗證並開啟官方安裝程式或磁碟映像；開啟後仍需你完成安裝，不會回報為已安裝。"
   resolve:
-    resolving: "正在從官方 GitHub Releases 取得此平台的最新穩定版…"
-    failed_short: "無法安全確定最新版安裝包。請重試，不會猜測下載網址。"
     retry: "重新解析"
     not_ready: "請先等待最新版解析成功"
     unsupported_host: "目前系統或架構不受支援"

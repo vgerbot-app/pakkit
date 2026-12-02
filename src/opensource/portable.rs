@@ -7,10 +7,10 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use super::resolver::{
-    OfficialInstallConfig, OfficialPackageFormat, ResolvedOfficialInstall, valid_archive_path,
+    OpenSourceInstallConfig, OpenSourcePackageFormat, ResolvedOpenSourceInstall, valid_archive_path,
     valid_link_name,
 };
-use super::{OfficialArch, OfficialError, OfficialOutcome};
+use super::{OpenSourceArch, OpenSourceError, OpenSourceOutcome};
 
 const LIMIT: u64 = 2 * 1024 * 1024 * 1024;
 const MAX_ENTRIES: usize = 10_000;
@@ -30,23 +30,23 @@ struct Entries {
 }
 
 impl Entries {
-    fn add(&mut self, path: String, directory: bool, size: u64) -> Result<(), OfficialError> {
+    fn add(&mut self, path: String, directory: bool, size: u64) -> Result<(), OpenSourceError> {
         if self.all.len() >= MAX_ENTRIES || size > LIMIT {
-            return Err(OfficialError::Validation(
+            return Err(OpenSourceError::Validation(
                 "归档条目数或单文件大小超过限制".to_owned(),
             ));
         }
         self.total = self
             .total
             .checked_add(size)
-            .ok_or_else(|| OfficialError::Validation("归档解压总大小溢出".to_owned()))?;
+            .ok_or_else(|| OpenSourceError::Validation("归档解压总大小溢出".to_owned()))?;
         if self.total > LIMIT {
-            return Err(OfficialError::Validation(
+            return Err(OpenSourceError::Validation(
                 "归档解压总大小超过 2 GiB".to_owned(),
             ));
         }
         if !self.paths.insert(path.clone()) {
-            return Err(OfficialError::Validation(format!(
+            return Err(OpenSourceError::Validation(format!(
                 "归档包含重复目标 {path}"
             )));
         }
@@ -62,11 +62,11 @@ struct Roots {
 }
 
 impl Roots {
-    fn host() -> Result<Self, OfficialError> {
+    fn host() -> Result<Self, OpenSourceError> {
         let data = dirs::data_local_dir()
-            .ok_or_else(|| OfficialError::Process("无法确定用户数据目录".to_owned()))?;
+            .ok_or_else(|| OpenSourceError::Process("无法确定用户数据目录".to_owned()))?;
         let home = dirs::home_dir()
-            .ok_or_else(|| OfficialError::Process("无法确定用户主目录".to_owned()))?;
+            .ok_or_else(|| OpenSourceError::Process("无法确定用户主目录".to_owned()))?;
         Ok(Self { data, home })
     }
 
@@ -84,42 +84,42 @@ impl Roots {
 }
 
 pub fn install_resolved(
-    resolved: &ResolvedOfficialInstall,
+    resolved: &ResolvedOpenSourceInstall,
     archive: &Path,
-) -> Result<OfficialOutcome, OfficialError> {
+) -> Result<OpenSourceOutcome, OpenSourceError> {
     let roots = Roots::host()?;
     install_resolved_at(resolved, archive, &roots)
 }
 
 pub fn install_fixed(
-    variant: &super::OfficialVariant,
+    variant: &super::OpenSourceVariant,
     archive: &Path,
-) -> Result<OfficialOutcome, OfficialError> {
+) -> Result<OpenSourceOutcome, OpenSourceError> {
     let roots = Roots::host()?;
     install_fixed_at(variant, archive, &roots)
 }
 
 fn install_fixed_at(
-    variant: &super::OfficialVariant,
+    variant: &super::OpenSourceVariant,
     archive: &Path,
     roots: &Roots,
-) -> Result<OfficialOutcome, OfficialError> {
-    if !matches!(variant.method, super::OfficialMethod::Portable { .. }) {
-        return Err(OfficialError::Process("不是固定便携安装方法".to_owned()));
+) -> Result<OpenSourceOutcome, OpenSourceError> {
+    if !matches!(variant.method, super::OpenSourceMethod::Portable { .. }) {
+        return Err(OpenSourceError::Process("不是固定便携安装方法".to_owned()));
     }
     let arch = variant
         .architectures
         .first()
-        .ok_or_else(|| OfficialError::Validation("便携变体缺少架构".to_owned()))?;
+        .ok_or_else(|| OpenSourceError::Validation("便携变体缺少架构".to_owned()))?;
     let expected = format!(
         "rufus-windows-{}",
         match arch {
-            super::OfficialArch::X86_64 => "x86-64",
-            super::OfficialArch::Aarch64 => "aarch64",
+            super::OpenSourceArch::X86_64 => "x86-64",
+            super::OpenSourceArch::Aarch64 => "aarch64",
         }
     );
     if variant.id != expected {
-        return Err(OfficialError::Validation(format!(
+        return Err(OpenSourceError::Validation(format!(
             "固定便携变体 ID 不受支持：{}",
             variant.id
         )));
@@ -127,7 +127,7 @@ fn install_fixed_at(
     let file_name = archive
         .file_name()
         .and_then(|name| name.to_str())
-        .ok_or_else(|| OfficialError::Validation("便携文件名无效".to_owned()))?;
+        .ok_or_else(|| OpenSourceError::Validation("便携文件名无效".to_owned()))?;
     let version = Path::new(file_name)
         .file_stem()
         .and_then(|stem| stem.to_str())
@@ -135,8 +135,8 @@ fn install_fixed_at(
         .to_owned();
     let target = version_target(roots, &variant.id, &version)?;
     let link_name = match arch {
-        super::OfficialArch::X86_64 => "rufus",
-        super::OfficialArch::Aarch64 => "rufus-arm64",
+        super::OpenSourceArch::X86_64 => "rufus",
+        super::OpenSourceArch::Aarch64 => "rufus-arm64",
     };
     install_single_file(
         archive,
@@ -150,33 +150,33 @@ fn install_fixed_at(
 }
 
 fn install_resolved_at(
-    resolved: &ResolvedOfficialInstall,
+    resolved: &ResolvedOpenSourceInstall,
     archive: &Path,
     roots: &Roots,
-) -> Result<OfficialOutcome, OfficialError> {
+) -> Result<OpenSourceOutcome, OpenSourceError> {
     let version = resolved
         .version
         .as_deref()
-        .ok_or_else(|| OfficialError::Validation("便携安装缺少版本".to_owned()))?;
+        .ok_or_else(|| OpenSourceError::Validation("便携安装缺少版本".to_owned()))?;
     let target = version_target(roots, &resolved.variant_id, version)?;
     match (&resolved.install, resolved.format) {
         (
-            OfficialInstallConfig::Archive {
+            OpenSourceInstallConfig::Archive {
                 executable_by_arch,
                 additional_executables,
                 strip_components,
                 link_name,
                 desktop_name,
             },
-            OfficialPackageFormat::Zip
-            | OfficialPackageFormat::TarGz
-            | OfficialPackageFormat::TarZst,
+            OpenSourcePackageFormat::Zip
+            | OpenSourcePackageFormat::TarGz
+            | OpenSourcePackageFormat::TarZst,
         ) => {
-            let arch = OfficialArch::host()
-                .ok_or_else(|| OfficialError::Process("无法识别当前 CPU 架构".to_owned()))?;
+            let arch = OpenSourceArch::host()
+                .ok_or_else(|| OpenSourceError::Process("无法识别当前 CPU 架构".to_owned()))?;
             let executable = executable_by_arch
                 .get(&arch)
-                .ok_or_else(|| OfficialError::Validation("归档缺少当前架构入口".to_owned()))?;
+                .ok_or_else(|| OpenSourceError::Validation("归档缺少当前架构入口".to_owned()))?;
             install_archive(
                 archive,
                 resolved.format,
@@ -191,11 +191,11 @@ fn install_resolved_at(
             )
         }
         (
-            OfficialInstallConfig::AppImage {
+            OpenSourceInstallConfig::AppImage {
                 link_name,
                 desktop_name,
             },
-            OfficialPackageFormat::AppImage,
+            OpenSourcePackageFormat::AppImage,
         ) => install_single_file(
             archive,
             &target,
@@ -205,7 +205,7 @@ fn install_resolved_at(
             link_name,
             desktop_name.as_deref(),
         ),
-        _ => Err(OfficialError::Process(
+        _ => Err(OpenSourceError::Process(
             "安装动作不是归档或 AppImage".to_owned(),
         )),
     }
@@ -215,7 +215,7 @@ fn version_target(
     roots: &Roots,
     variant_id: &str,
     version: &str,
-) -> Result<PathBuf, OfficialError> {
+) -> Result<PathBuf, OpenSourceError> {
     if variant_id.is_empty()
         || !variant_id
             .bytes()
@@ -226,7 +226,7 @@ fn version_target(
         || version == "."
         || version == ".."
     {
-        return Err(OfficialError::Validation(format!(
+        return Err(OpenSourceError::Validation(format!(
             "便携安装目录名无效：{variant_id}/{version}"
         )));
     }
@@ -236,7 +236,7 @@ fn version_target(
 #[allow(clippy::too_many_arguments)]
 fn install_archive(
     archive: &Path,
-    format: OfficialPackageFormat,
+    format: OpenSourcePackageFormat,
     target: &Path,
     roots: &Roots,
     variant_id: &str,
@@ -245,7 +245,7 @@ fn install_archive(
     strip_components: u8,
     link_name: &str,
     desktop_name: Option<&str>,
-) -> Result<OfficialOutcome, OfficialError> {
+) -> Result<OpenSourceOutcome, OpenSourceError> {
     if !valid_archive_path(executable)
         || !additional_executables
             .iter()
@@ -253,13 +253,13 @@ fn install_archive(
         || strip_components > 1
         || !valid_link_name(link_name)
     {
-        return Err(OfficialError::Validation(
+        return Err(OpenSourceError::Validation(
             "归档入口或启动链接无效".to_owned(),
         ));
     }
     let parent = target
         .parent()
-        .ok_or_else(|| OfficialError::Validation("便携安装目标没有父目录".to_owned()))?;
+        .ok_or_else(|| OpenSourceError::Validation("便携安装目标没有父目录".to_owned()))?;
     let parent_existed = parent.exists();
     std::fs::create_dir_all(parent)?;
     reject_symlink_components(parent)?;
@@ -278,8 +278,8 @@ fn install_archive(
     std::fs::create_dir(&staging)?;
     let result = (|| {
         match format {
-            OfficialPackageFormat::Zip => extract_zip(archive, &staging, strip_components)?,
-            OfficialPackageFormat::TarGz | OfficialPackageFormat::TarZst => {
+            OpenSourcePackageFormat::Zip => extract_zip(archive, &staging, strip_components)?,
+            OpenSourcePackageFormat::TarGz | OpenSourcePackageFormat::TarZst => {
                 extract_tar(archive, &staging, format, strip_components)?
             }
             _ => unreachable!(),
@@ -317,14 +317,14 @@ fn install_single_file(
     variant_id: &str,
     link_name: &str,
     desktop_name: Option<&str>,
-) -> Result<OfficialOutcome, OfficialError> {
+) -> Result<OpenSourceOutcome, OpenSourceError> {
     super::validate_file_name(file_name)?;
     if !valid_link_name(link_name) {
-        return Err(OfficialError::Validation("启动链接名称无效".to_owned()));
+        return Err(OpenSourceError::Validation("启动链接名称无效".to_owned()));
     }
     let parent = target
         .parent()
-        .ok_or_else(|| OfficialError::Validation("便携安装目标没有父目录".to_owned()))?;
+        .ok_or_else(|| OpenSourceError::Validation("便携安装目标没有父目录".to_owned()))?;
     let parent_existed = parent.exists();
     std::fs::create_dir_all(parent)?;
     reject_symlink_components(parent)?;
@@ -373,7 +373,7 @@ fn finish_existing(
     additional_executables: &[String],
     link_name: &str,
     desktop_name: Option<&str>,
-) -> Result<OfficialOutcome, OfficialError> {
+) -> Result<OpenSourceOutcome, OpenSourceError> {
     reject_symlink_components(target)?;
     let executable_path = validate_entry(target, executable)?;
     for executable in additional_executables {
@@ -383,21 +383,21 @@ fn finish_existing(
     if let Some(name) = desktop_name {
         write_desktop_file(roots, variant_id, name, &executable_path, target)?;
     }
-    Ok(OfficialOutcome::PortableInstalled {
+    Ok(OpenSourceOutcome::PortableInstalled {
         path: target.to_owned(),
         launch_path,
     })
 }
 
-fn commit_staging(staging: &Path, target: &Path) -> Result<(), OfficialError> {
+fn commit_staging(staging: &Path, target: &Path) -> Result<(), OpenSourceError> {
     let result = if target.exists() {
-        Err(OfficialError::Process(format!(
+        Err(OpenSourceError::Process(format!(
             "版本目录已存在，未覆盖：{}",
             target.display()
         )))
     } else {
         std::fs::rename(staging, target)
-            .map_err(|error| OfficialError::Process(format!("无法原子提交便携安装：{error}")))
+            .map_err(|error| OpenSourceError::Process(format!("无法原子提交便携安装：{error}")))
     };
     if result.is_err() && staging.exists() {
         let _ = std::fs::remove_dir_all(staging);
@@ -405,19 +405,19 @@ fn commit_staging(staging: &Path, target: &Path) -> Result<(), OfficialError> {
     result
 }
 
-fn validate_entry(target: &Path, relative: &str) -> Result<PathBuf, OfficialError> {
+fn validate_entry(target: &Path, relative: &str) -> Result<PathBuf, OpenSourceError> {
     if !valid_archive_path(relative) {
-        return Err(OfficialError::Validation(format!(
+        return Err(OpenSourceError::Validation(format!(
             "入口路径无效 {relative}"
         )));
     }
     let path = target.join(relative);
     reject_symlink_components(target)?;
     let metadata = std::fs::symlink_metadata(&path).map_err(|error| {
-        OfficialError::Process(format!("便携入口不存在 {}：{error}", path.display()))
+        OpenSourceError::Process(format!("便携入口不存在 {}：{error}", path.display()))
     })?;
     if !metadata.file_type().is_file() || metadata.file_type().is_symlink() {
-        return Err(OfficialError::Process("便携入口不是普通文件".to_owned()));
+        return Err(OpenSourceError::Process("便携入口不是普通文件".to_owned()));
     }
     if cfg!(windows) {
         if path
@@ -425,7 +425,7 @@ fn validate_entry(target: &Path, relative: &str) -> Result<PathBuf, OfficialErro
             .and_then(|value| value.to_str())
             .is_none_or(|extension| !extension.eq_ignore_ascii_case("exe"))
         {
-            return Err(OfficialError::Validation(
+            return Err(OpenSourceError::Validation(
                 "Windows 便携入口必须是 EXE".to_owned(),
             ));
         }
@@ -435,30 +435,30 @@ fn validate_entry(target: &Path, relative: &str) -> Result<PathBuf, OfficialErro
     Ok(path)
 }
 
-fn extract_zip(archive: &Path, staging: &Path, strip: u8) -> Result<Entries, OfficialError> {
+fn extract_zip(archive: &Path, staging: &Path, strip: u8) -> Result<Entries, OpenSourceError> {
     let mut zip = zip::ZipArchive::new(File::open(archive)?)
-        .map_err(|error| OfficialError::Validation(format!("ZIP 无法读取：{error}")))?;
+        .map_err(|error| OpenSourceError::Validation(format!("ZIP 无法读取：{error}")))?;
     if zip.len() > MAX_ENTRIES {
-        return Err(OfficialError::Validation("ZIP 条目超过 10000".to_owned()));
+        return Err(OpenSourceError::Validation("ZIP 条目超过 10000".to_owned()));
     }
     let mut entries = Entries::default();
     for index in 0..zip.len() {
         let mut entry = zip
             .by_index(index)
-            .map_err(|error| OfficialError::Validation(format!("ZIP 条目无法读取：{error}")))?;
+            .map_err(|error| OpenSourceError::Validation(format!("ZIP 条目无法读取：{error}")))?;
         let raw_name = entry.name().to_owned();
         let name = safe_archive_path(&raw_name, strip)?;
         let directory = entry.is_dir() || raw_name.ends_with('/');
         let unix_mode = entry.unix_mode().unwrap_or(0);
         let file_type = unix_mode & 0o170000;
         if !directory && file_type != 0 && file_type != 0o100000 {
-            return Err(OfficialError::Validation(format!(
+            return Err(OpenSourceError::Validation(format!(
                 "ZIP 包含非正常文件 {raw_name}"
             )));
         }
         let Some(name) = name else {
             if !directory {
-                return Err(OfficialError::Validation(format!(
+                return Err(OpenSourceError::Validation(format!(
                     "剥离路径后为空 {raw_name}"
                 )));
             }
@@ -481,42 +481,42 @@ fn extract_zip(archive: &Path, staging: &Path, strip: u8) -> Result<Entries, Off
 fn extract_tar(
     archive: &Path,
     staging: &Path,
-    format: OfficialPackageFormat,
+    format: OpenSourcePackageFormat,
     strip: u8,
-) -> Result<Entries, OfficialError> {
+) -> Result<Entries, OpenSourceError> {
     let file = File::open(archive)?;
     let reader: Box<dyn Read> = match format {
-        OfficialPackageFormat::TarGz => Box::new(flate2::read::GzDecoder::new(file)),
-        OfficialPackageFormat::TarZst => {
+        OpenSourcePackageFormat::TarGz => Box::new(flate2::read::GzDecoder::new(file)),
+        OpenSourcePackageFormat::TarZst => {
             Box::new(zstd::stream::read::Decoder::new(file).map_err(|error| {
-                OfficialError::Validation(format!("Zstandard 无法读取：{error}"))
+                OpenSourceError::Validation(format!("Zstandard 无法读取：{error}"))
             })?)
         }
-        _ => return Err(OfficialError::Validation("不是 TAR 归档".to_owned())),
+        _ => return Err(OpenSourceError::Validation("不是 TAR 归档".to_owned())),
     };
     let mut tar = tar::Archive::new(reader);
     let mut entries = Entries::default();
     for entry in tar.entries()? {
         let mut entry = entry?;
         if entries.all.len() >= MAX_ENTRIES {
-            return Err(OfficialError::Validation("TAR 条目超过 10000".to_owned()));
+            return Err(OpenSourceError::Validation("TAR 条目超过 10000".to_owned()));
         }
         let raw_path = entry.path()?.into_owned();
         let raw_name = raw_path
             .to_str()
-            .ok_or_else(|| OfficialError::Validation("TAR 路径不是 UTF-8".to_owned()))?;
+            .ok_or_else(|| OpenSourceError::Validation("TAR 路径不是 UTF-8".to_owned()))?;
         let name = safe_archive_path(raw_name, strip)?;
         let kind = entry.header().entry_type();
         let directory = kind.is_dir();
         if !directory && !kind.is_file() {
-            return Err(OfficialError::Validation(format!(
+            return Err(OpenSourceError::Validation(format!(
                 "TAR 包含链接、设备或其他非正常文件 {raw_name}"
             )));
         }
         entry.header().mode()?;
         let Some(name) = name else {
             if !directory {
-                return Err(OfficialError::Validation(format!(
+                return Err(OpenSourceError::Validation(format!(
                     "剥离路径后为空 {raw_name}"
                 )));
             }
@@ -536,9 +536,9 @@ fn extract_tar(
     Ok(entries)
 }
 
-fn safe_archive_path(raw: &str, strip: u8) -> Result<Option<String>, OfficialError> {
+fn safe_archive_path(raw: &str, strip: u8) -> Result<Option<String>, OpenSourceError> {
     if raw.contains('\\') || raw.starts_with('/') || raw.contains('\0') {
-        return Err(OfficialError::Validation(format!("非法归档路径 {raw}")));
+        return Err(OpenSourceError::Validation(format!("非法归档路径 {raw}")));
     }
     let path = Path::new(raw);
     if path.is_absolute()
@@ -549,14 +549,14 @@ fn safe_archive_path(raw: &str, strip: u8) -> Result<Option<String>, OfficialErr
             )
         })
     {
-        return Err(OfficialError::Validation(format!("归档路径逃逸 {raw}")));
+        return Err(OpenSourceError::Validation(format!("归档路径逃逸 {raw}")));
     }
     let parts = raw
         .split('/')
         .filter(|part| !part.is_empty() && *part != ".")
         .collect::<Vec<_>>();
     if parts.contains(&"..") {
-        return Err(OfficialError::Validation(format!("归档路径逃逸 {raw}")));
+        return Err(OpenSourceError::Validation(format!("归档路径逃逸 {raw}")));
     }
     if strip > 1 || parts.len() <= usize::from(strip) {
         return Ok(None);
@@ -564,9 +564,9 @@ fn safe_archive_path(raw: &str, strip: u8) -> Result<Option<String>, OfficialErr
     Ok(Some(parts[usize::from(strip)..].join("/")))
 }
 
-fn create_safe_directory(root: &Path, relative: &str) -> Result<PathBuf, OfficialError> {
+fn create_safe_directory(root: &Path, relative: &str) -> Result<PathBuf, OpenSourceError> {
     if !valid_archive_path(relative) {
-        return Err(OfficialError::Validation(format!(
+        return Err(OpenSourceError::Validation(format!(
             "非法提取路径 {relative}"
         )));
     }
@@ -575,7 +575,7 @@ fn create_safe_directory(root: &Path, relative: &str) -> Result<PathBuf, Officia
         path.push(part);
         match std::fs::symlink_metadata(&path) {
             Ok(metadata) if metadata.file_type().is_symlink() || !metadata.is_dir() => {
-                return Err(OfficialError::Validation(format!(
+                return Err(OpenSourceError::Validation(format!(
                     "提取父目录不是安全目录 {}",
                     path.display()
                 )));
@@ -590,7 +590,7 @@ fn create_safe_directory(root: &Path, relative: &str) -> Result<PathBuf, Officia
     Ok(path)
 }
 
-fn create_safe_file(root: &Path, relative: &str) -> Result<PathBuf, OfficialError> {
+fn create_safe_file(root: &Path, relative: &str) -> Result<PathBuf, OpenSourceError> {
     let (parent, name) = relative.rsplit_once('/').unwrap_or(("", relative));
     let directory = if parent.is_empty() {
         root.to_owned()
@@ -599,7 +599,7 @@ fn create_safe_file(root: &Path, relative: &str) -> Result<PathBuf, OfficialErro
     };
     let path = directory.join(name);
     if std::fs::symlink_metadata(&path).is_ok() {
-        return Err(OfficialError::Validation(format!(
+        return Err(OpenSourceError::Validation(format!(
             "提取目标已存在 {}",
             path.display()
         )));
@@ -611,18 +611,18 @@ fn copy_bounded(
     reader: &mut dyn Read,
     writer: &mut File,
     declared: u64,
-) -> Result<(), OfficialError> {
+) -> Result<(), OpenSourceError> {
     let mut limited = reader.take(LIMIT.saturating_add(1));
     let written = std::io::copy(&mut limited, writer)?;
     if written != declared || written > LIMIT {
-        return Err(OfficialError::Validation(
+        return Err(OpenSourceError::Validation(
             "归档条目大小与声明不符或超过限制".to_owned(),
         ));
     }
     Ok(())
 }
 
-fn copy_file(source: &Path, target: &Path) -> Result<(), OfficialError> {
+fn copy_file(source: &Path, target: &Path) -> Result<(), OpenSourceError> {
     let mut input = File::open(source)?;
     let mut output = OpenOptions::new()
         .write(true)
@@ -637,7 +637,7 @@ fn copy_file(source: &Path, target: &Path) -> Result<(), OfficialError> {
         }
         total += count as u64;
         if total > LIMIT {
-            return Err(OfficialError::Validation("便携文件超过 2 GiB".to_owned()));
+            return Err(OpenSourceError::Validation("便携文件超过 2 GiB".to_owned()));
         }
         output.write_all(&buffer[..count])?;
     }
@@ -645,10 +645,10 @@ fn copy_file(source: &Path, target: &Path) -> Result<(), OfficialError> {
     Ok(())
 }
 
-fn reject_symlink_components(path: &Path) -> Result<(), OfficialError> {
+fn reject_symlink_components(path: &Path) -> Result<(), OpenSourceError> {
     let metadata = std::fs::symlink_metadata(path)?;
     if metadata.file_type().is_symlink() {
-        return Err(OfficialError::Validation(format!(
+        return Err(OpenSourceError::Validation(format!(
             "安装路径包含符号链接 {}",
             path.display()
         )));
@@ -674,7 +674,7 @@ fn create_launcher(
     roots: &Roots,
     link_name: &str,
     executable: &Path,
-) -> Result<PathBuf, OfficialError> {
+) -> Result<PathBuf, OpenSourceError> {
     let bin = roots.bin();
     std::fs::create_dir_all(&bin)?;
     reject_symlink_components(&bin)?;
@@ -689,12 +689,12 @@ fn create_launcher(
         #[cfg(unix)]
         std::os::unix::fs::symlink(executable, &temporary)?;
         #[cfg(not(unix))]
-        return Err(OfficialError::Process(
+        return Err(OpenSourceError::Process(
             "此平台不支持启动符号链接".to_owned(),
         ));
         if let Err(error) = std::fs::rename(&temporary, &link) {
             let _ = std::fs::remove_file(&temporary);
-            return Err(OfficialError::Process(format!(
+            return Err(OpenSourceError::Process(format!(
                 "无法原子替换启动链接 {}：{error}",
                 link.display()
             )));
@@ -709,7 +709,7 @@ fn write_desktop_file(
     name: &str,
     executable: &Path,
     working_directory: &Path,
-) -> Result<(), OfficialError> {
+) -> Result<(), OpenSourceError> {
     if !cfg!(target_os = "linux") {
         return Ok(());
     }
@@ -732,10 +732,10 @@ fn desktop_quote(path: &Path) -> String {
         .replace('"', "\\\"")
 }
 
-fn atomic_write(path: &Path, content: &[u8]) -> Result<(), OfficialError> {
+fn atomic_write(path: &Path, content: &[u8]) -> Result<(), OpenSourceError> {
     let parent = path
         .parent()
-        .ok_or_else(|| OfficialError::Validation("原子写入目标没有父目录".to_owned()))?;
+        .ok_or_else(|| OpenSourceError::Validation("原子写入目标没有父目录".to_owned()))?;
     let temporary = temporary_path(parent, ".write");
     let result = (|| {
         let mut file = OpenOptions::new()
@@ -754,7 +754,7 @@ fn atomic_write(path: &Path, content: &[u8]) -> Result<(), OfficialError> {
 }
 
 #[cfg(unix)]
-fn set_executable(path: &Path) -> Result<(), OfficialError> {
+fn set_executable(path: &Path) -> Result<(), OpenSourceError> {
     use std::os::unix::fs::PermissionsExt as _;
     let mut permissions = std::fs::metadata(path)?.permissions();
     permissions.set_mode(permissions.mode() | 0o755);
@@ -763,14 +763,14 @@ fn set_executable(path: &Path) -> Result<(), OfficialError> {
 }
 
 #[cfg(not(unix))]
-fn set_executable(_path: &Path) -> Result<(), OfficialError> {
+fn set_executable(_path: &Path) -> Result<(), OpenSourceError> {
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::official::resolver::OfficialInstallAction;
+    use crate::opensource::resolver::OpenSourceInstallAction;
 
     struct TempDir(PathBuf);
 
@@ -795,19 +795,19 @@ mod tests {
         }
     }
 
-    fn resolved() -> ResolvedOfficialInstall {
-        ResolvedOfficialInstall {
+    fn resolved() -> ResolvedOpenSourceInstall {
+        ResolvedOpenSourceInstall {
             variant_id: "test-app".to_owned(),
             version: Some("v1.2.3".to_owned()),
             file_name: "app.tar.gz".to_owned(),
             resolved_url: "https://example.com/app.tar.gz".to_owned(),
             size: None,
             sha256: "a".repeat(64),
-            format: OfficialPackageFormat::TarGz,
-            install: OfficialInstallConfig::Archive {
+            format: OpenSourcePackageFormat::TarGz,
+            install: OpenSourceInstallConfig::Archive {
                 executable_by_arch: [
-                    (OfficialArch::X86_64, "bin/app".to_owned()),
-                    (OfficialArch::Aarch64, "bin/app".to_owned()),
+                    (OpenSourceArch::X86_64, "bin/app".to_owned()),
+                    (OpenSourceArch::Aarch64, "bin/app".to_owned()),
                 ]
                 .into_iter()
                 .collect(),
@@ -816,7 +816,7 @@ mod tests {
                 link_name: "test-app".to_owned(),
                 desktop_name: Some("Test App".to_owned()),
             },
-            install_action: OfficialInstallAction::InstallPortable,
+            install_action: OpenSourceInstallAction::InstallPortable,
             expected_signer: None,
             requires_admin: false,
         }
@@ -862,7 +862,7 @@ mod tests {
             .finish()
             .expect("finish gzip");
         let mut spec = resolved();
-        let OfficialInstallConfig::Archive {
+        let OpenSourceInstallConfig::Archive {
             additional_executables,
             ..
         } = &mut spec.install
@@ -895,7 +895,7 @@ mod tests {
             std::fs::remove_file(path.join("libexec/helper")).expect("remove required helper");
             assert!(install_resolved_at(&spec, &archive, &roots).is_err());
         }
-        let OfficialInstallConfig::Archive {
+        let OpenSourceInstallConfig::Archive {
             additional_executables,
             ..
         } = &mut spec.install
@@ -913,7 +913,7 @@ mod tests {
         let archive = temp.0.join("app.tar.gz");
         tar_archive(&archive, "top/bin/app", b"#!/bin/sh\nexit 0\n", 0o644);
         let outcome = install_resolved_at(&resolved(), &archive, &roots).expect("install archive");
-        let OfficialOutcome::PortableInstalled { path, launch_path } = outcome else {
+        let OpenSourceOutcome::PortableInstalled { path, launch_path } = outcome else {
             panic!("wrong result");
         };
         assert_eq!(
@@ -999,7 +999,7 @@ mod tests {
             writer.finish().expect("zip finish");
         }
         let mut spec = resolved();
-        spec.format = OfficialPackageFormat::Zip;
+        spec.format = OpenSourcePackageFormat::Zip;
         assert!(install_resolved_at(&spec, &archive, &roots).is_err());
         assert_no_install(&roots);
 
@@ -1037,9 +1037,9 @@ mod tests {
             writer.finish().expect("zip finish");
         }
         let mut spec = resolved();
-        spec.format = OfficialPackageFormat::Zip;
+        spec.format = OpenSourcePackageFormat::Zip;
         let outcome = install_resolved_at(&spec, &archive, &roots).expect("install ZIP");
-        let OfficialOutcome::PortableInstalled { path, .. } = outcome else {
+        let OpenSourceOutcome::PortableInstalled { path, .. } = outcome else {
             panic!("wrong result");
         };
         #[cfg(unix)]
@@ -1154,7 +1154,7 @@ mod tests {
             writer.finish().expect("zip finish");
         }
         let mut spec = resolved();
-        spec.format = OfficialPackageFormat::Zip;
+        spec.format = OpenSourcePackageFormat::Zip;
         assert!(install_resolved_at(&spec, &archive, &roots).is_err());
         assert_no_install(&roots);
     }
@@ -1186,15 +1186,15 @@ mod tests {
         let source = temp.0.join("Test.AppImage");
         std::fs::write(&source, b"fixture app image").expect("fixture");
         let mut resolved = resolved();
-        resolved.format = OfficialPackageFormat::AppImage;
+        resolved.format = OpenSourcePackageFormat::AppImage;
         resolved.file_name = "Test.AppImage".to_owned();
-        resolved.install = OfficialInstallConfig::AppImage {
+        resolved.install = OpenSourceInstallConfig::AppImage {
             link_name: "test-app".to_owned(),
             desktop_name: Some("Test App".to_owned()),
         };
         let outcome =
             install_resolved_at(&resolved, &source, &roots).expect("AppImage installation");
-        let OfficialOutcome::PortableInstalled { path, .. } = outcome else {
+        let OpenSourceOutcome::PortableInstalled { path, .. } = outcome else {
             panic!("wrong outcome")
         };
         assert_eq!(

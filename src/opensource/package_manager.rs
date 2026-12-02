@@ -1,42 +1,42 @@
-//! Independent, fixed package-manager execution for official catalog entries.
+//! Independent, fixed package-manager execution for opensource catalog entries.
 
 use std::path::{Path, PathBuf};
 
 use crate::backends::types::InstallOptions;
 use crate::backends::{BackendKind, PackageBackend, detect, exec};
 
-use super::{OfficialError, OfficialOs, OfficialOutcome, OfficialPackageManager};
+use super::{OpenSourceError, OpenSourceOs, OpenSourceOutcome, OpenSourcePackageManager};
 
 pub fn run(
-    manager: OfficialPackageManager,
+    manager: OpenSourcePackageManager,
     package_id: &str,
     cask: bool,
-) -> Result<OfficialOutcome, OfficialError> {
+) -> Result<OpenSourceOutcome, OpenSourceError> {
     let host =
-        OfficialOs::host().ok_or_else(|| OfficialError::Process("无法识别当前系统".to_owned()))?;
+        OpenSourceOs::host().ok_or_else(|| OpenSourceError::Process("无法识别当前系统".to_owned()))?;
     if !manager.supports_os(host) {
-        return Err(OfficialError::Process(format!(
+        return Err(OpenSourceError::Process(format!(
             "{} 不支持 {}",
             manager.label(),
             host.label()
         )));
     }
-    if manager == OfficialPackageManager::Npm {
+    if manager == OpenSourcePackageManager::Npm {
         let program = find_on_path(if cfg!(windows) { "npm.cmd" } else { "npm" })
             .ok_or_else(|| missing_manager(manager, package_id))?;
         return run_npm_at(&program, package_id);
     }
     let kind = match manager {
-        OfficialPackageManager::Winget => BackendKind::Winget,
-        OfficialPackageManager::Brew => BackendKind::Brew,
-        OfficialPackageManager::Flatpak => BackendKind::Flatpak,
-        OfficialPackageManager::Npm => unreachable!(),
+        OpenSourcePackageManager::Winget => BackendKind::Winget,
+        OpenSourcePackageManager::Brew => BackendKind::Brew,
+        OpenSourcePackageManager::Flatpak => BackendKind::Flatpak,
+        OpenSourcePackageManager::Npm => unreachable!(),
     };
     let backend = detect(kind, "").map_err(|_| missing_manager(manager, package_id))?;
     let args = backend_args(&*backend, package_id, manager, cask);
     let refs = args.iter().map(String::as_str).collect::<Vec<_>>();
     let output = backend.run(&refs).map_err(|error| {
-        OfficialError::Process(format!(
+        OpenSourceError::Process(format!(
             "{} {package_id}：{}",
             manager.label(),
             error.localized()
@@ -45,18 +45,18 @@ pub fn run(
     checked_output(manager, package_id, output)
 }
 
-fn run_npm_at(program: &Path, package_id: &str) -> Result<OfficialOutcome, OfficialError> {
+fn run_npm_at(program: &Path, package_id: &str) -> Result<OpenSourceOutcome, OpenSourceError> {
     let args = npm_args(package_id);
     let refs = args.iter().map(String::as_str).collect::<Vec<_>>();
     let output = exec::run_process(program, &[], &refs).map_err(|error| {
-        OfficialError::Process(format!("npm {package_id}：{}", error.localized()))
+        OpenSourceError::Process(format!("npm {package_id}：{}", error.localized()))
     })?;
-    checked_output(OfficialPackageManager::Npm, package_id, output)
+    checked_output(OpenSourcePackageManager::Npm, package_id, output)
 }
 
-fn missing_manager(manager: OfficialPackageManager, package_id: &str) -> OfficialError {
-    OfficialError::Process(tr!(
-        "official.error.manager_missing",
+fn missing_manager(manager: OpenSourcePackageManager, package_id: &str) -> OpenSourceError {
+    OpenSourceError::Process(tr!(
+        "opensource.error.manager_missing",
         manager = manager.label(),
         package_id = package_id
     ))
@@ -65,17 +65,17 @@ fn missing_manager(manager: OfficialPackageManager, package_id: &str) -> Officia
 fn backend_args(
     backend: &dyn PackageBackend,
     package_id: &str,
-    manager: OfficialPackageManager,
+    manager: OpenSourcePackageManager,
     cask: bool,
 ) -> Vec<String> {
-    let id = if manager == OfficialPackageManager::Brew && cask {
+    let id = if manager == OpenSourcePackageManager::Brew && cask {
         format!("cask/{package_id}")
     } else {
         package_id.to_owned()
     };
     let source = match manager {
-        OfficialPackageManager::Winget => Some("winget".to_owned()),
-        OfficialPackageManager::Flatpak => Some("flathub".to_owned()),
+        OpenSourcePackageManager::Winget => Some("winget".to_owned()),
+        OpenSourcePackageManager::Flatpak => Some("flathub".to_owned()),
         _ => None,
     };
     backend.install_args(
@@ -98,13 +98,13 @@ fn npm_args(package_id: &str) -> Vec<String> {
 }
 
 fn checked_output(
-    manager: OfficialPackageManager,
+    manager: OpenSourcePackageManager,
     package_id: &str,
     output: exec::Output,
-) -> Result<OfficialOutcome, OfficialError> {
+) -> Result<OpenSourceOutcome, OpenSourceError> {
     let log = output.combined();
     if output.status != 0 || output.signal_terminated {
-        return Err(OfficialError::Process(format!(
+        return Err(OpenSourceError::Process(format!(
             "{} {package_id} 退出码 {}{}",
             manager.label(),
             output.status,
@@ -115,7 +115,7 @@ fn checked_output(
             }
         )));
     }
-    Ok(OfficialOutcome::PackageManagerInstalled {
+    Ok(OpenSourceOutcome::PackageManagerInstalled {
         manager: manager.label().to_owned(),
         package_id: package_id.to_owned(),
         log,
@@ -142,7 +142,7 @@ mod tests {
             backend_args(
                 &winget,
                 "ZedIndustries.Zed",
-                OfficialPackageManager::Winget,
+                OpenSourcePackageManager::Winget,
                 false,
             ),
             [
@@ -157,11 +157,11 @@ mod tests {
         );
         let brew = Brew::new("brew");
         assert_eq!(
-            backend_args(&brew, "ollama", OfficialPackageManager::Brew, true),
+            backend_args(&brew, "ollama", OpenSourcePackageManager::Brew, true),
             ["install", "--cask", "ollama"]
         );
         assert_eq!(
-            backend_args(&brew, "btop", OfficialPackageManager::Brew, false),
+            backend_args(&brew, "btop", OpenSourcePackageManager::Brew, false),
             ["install", "btop"]
         );
         let flatpak = Flatpak::new("flatpak");
@@ -169,7 +169,7 @@ mod tests {
             backend_args(
                 &flatpak,
                 "org.mozilla.firefox",
-                OfficialPackageManager::Flatpak,
+                OpenSourcePackageManager::Flatpak,
                 false,
             ),
             ["install", "--assumeyes", "flathub", "org.mozilla.firefox"]
@@ -188,7 +188,7 @@ mod tests {
             stderr: "stderr detail".to_owned(),
             signal_terminated: false,
         };
-        let error = checked_output(OfficialPackageManager::Npm, "pkg", output)
+        let error = checked_output(OpenSourcePackageManager::Npm, "pkg", output)
             .expect_err("nonzero must fail")
             .to_string();
         assert!(error.contains("17"));
@@ -196,7 +196,7 @@ mod tests {
         assert!(error.contains("stderr detail"));
         assert!(
             checked_output(
-                OfficialPackageManager::Npm,
+                OpenSourcePackageManager::Npm,
                 "pkg",
                 exec::Output {
                     status: 0,
@@ -212,7 +212,7 @@ mod tests {
     #[test]
     fn zero_exit_returns_the_package_manager_log() {
         let outcome = checked_output(
-            OfficialPackageManager::Flatpak,
+            OpenSourcePackageManager::Flatpak,
             "org.example.App",
             exec::Output {
                 status: 0,
@@ -223,7 +223,7 @@ mod tests {
         )
         .expect("successful install");
         assert!(outcome.should_detect());
-        let OfficialOutcome::PackageManagerInstalled { log, .. } = outcome else {
+        let OpenSourceOutcome::PackageManagerInstalled { log, .. } = outcome else {
             panic!("wrong outcome");
         };
         assert_eq!(log, "installed\nnotice");
@@ -260,7 +260,7 @@ mod tests {
             std::fs::read_to_string(log).expect("arguments"),
             "install\n--global\n@google/gemini-cli@latest\n"
         );
-        let OfficialOutcome::PackageManagerInstalled { log, .. } = outcome else {
+        let OpenSourceOutcome::PackageManagerInstalled { log, .. } = outcome else {
             panic!("wrong result");
         };
         assert!(log.contains("installed"));
@@ -270,7 +270,7 @@ mod tests {
 
     #[test]
     fn missing_npm_has_an_actionable_error() {
-        let error = missing_manager(OfficialPackageManager::Npm, "@google/gemini-cli");
+        let error = missing_manager(OpenSourcePackageManager::Npm, "@google/gemini-cli");
         assert!(error.to_string().contains("npm"));
         assert!(error.to_string().contains("@google/gemini-cli"));
     }

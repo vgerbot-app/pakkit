@@ -47,7 +47,7 @@ pub struct AppView {
     pub search_input: Entity<InputState>,
     pub install_location_input: Entity<InputState>,
     pub proxy_input: Entity<InputState>,
-    pub official_search_input: Entity<InputState>,
+    pub opensource_search_input: Entity<InputState>,
     pub backend_path_input: Entity<InputState>,
     /// In-flight refreshes. Dropping a [`Task`] cancels it, so they are held
     /// here; finished ones are pruned when the next refresh starts. A single
@@ -67,9 +67,9 @@ pub struct AppView {
     /// A result that arrives with an older id is dropped, so out-of-order
     /// completions cannot overwrite a newer query's list.
     search_epoch: u64,
-    official_epoch: u64,
-    official_resolution_epoch: u64,
-    official_resolution_requests: std::collections::HashMap<String, u64>,
+    opensource_epoch: u64,
+    opensource_resolution_epoch: u64,
+    opensource_resolution_requests: std::collections::HashMap<String, u64>,
     /// Cached `winget list` rows and installed ids from the last full refresh.
     /// Keystroke searches merge against these instead of re-running `list`
     /// and `export` on every pause.
@@ -103,8 +103,8 @@ impl AppView {
             input.set_value(settings.install_location.clone(), window, cx);
             input
         });
-        let official_search_input = cx
-            .new(|cx| InputState::new(window, cx).placeholder(tr!("official.search_placeholder")));
+        let opensource_search_input = cx
+            .new(|cx| InputState::new(window, cx).placeholder(tr!("opensource.search_placeholder")));
         let proxy_input = cx.new(|cx| {
             let mut input = InputState::new(window, cx).placeholder("http://127.0.0.1:7890");
             input.set_value(settings.proxy.clone(), window, cx);
@@ -126,16 +126,16 @@ impl AppView {
             search_input: search_input.clone(),
             install_location_input: install_location_input.clone(),
             proxy_input: proxy_input.clone(),
-            official_search_input: official_search_input.clone(),
+            opensource_search_input: opensource_search_input.clone(),
             backend_path_input: backend_path_input.clone(),
             refresh_tasks: Vec::new(),
             ticker: None,
             debounce: None,
             search_task: None,
             search_epoch: 0,
-            official_epoch: 0,
-            official_resolution_epoch: 0,
-            official_resolution_requests: std::collections::HashMap::new(),
+            opensource_epoch: 0,
+            opensource_resolution_epoch: 0,
+            opensource_resolution_requests: std::collections::HashMap::new(),
             list_rows: Vec::new(),
             installed_ids: Vec::new(),
             detail_inflight: std::collections::HashSet::new(),
@@ -172,14 +172,14 @@ impl AppView {
             },
         ));
         view._subscriptions.push(cx.subscribe_in(
-            &official_search_input,
+            &opensource_search_input,
             window,
             |this: &mut Self, _, event: &InputEvent, _, cx| {
                 if matches!(event, InputEvent::Change) {
-                    this.state.official.query =
-                        this.official_search_input.read(cx).value().to_string();
-                    this.state.official.page = 0;
-                    this.detect_visible_official(cx);
+                    this.state.opensource.query =
+                        this.opensource_search_input.read(cx).value().to_string();
+                    this.state.opensource.page = 0;
+                    this.detect_visible_opensource(cx);
                     cx.notify();
                 }
             },
@@ -213,7 +213,7 @@ impl AppView {
         // The disk caches warm the detail/icon maps even when the backend is
         // missing, so this runs before the resolve below can early-return.
         self.load_cache(cx);
-        self.refresh_official_catalog(cx);
+        self.refresh_opensource_catalog(cx);
         let backend = match backends::detect(
             self.state.settings.backend_kind(),
             &self.state.settings.backend_path,
@@ -326,7 +326,7 @@ impl AppView {
         self.state.category_page = 0;
         self.state
             .queue
-            .retain(|item| item.official.is_some() || item.state != QueueState::Pending);
+            .retain(|item| item.opensource.is_some() || item.state != QueueState::Pending);
         self.search_task = None;
         self.search_epoch += 1;
         self.state.backend_version.clear();
@@ -384,7 +384,7 @@ impl AppView {
         match route {
             Route::Updates => self.refresh_updates(cx),
             Route::Sources if self.state.sources.is_empty() => self.refresh_sources(cx),
-            Route::OfficialInstall => self.detect_visible_official(cx),
+            Route::OpenSourceInstall => self.detect_visible_opensource(cx),
             _ => cx.notify(),
         }
         cx.notify();
@@ -491,41 +491,41 @@ impl AppView {
         self.refresh_tasks.push(task);
     }
 
-    pub fn refresh_official_catalog(&mut self, cx: &mut Context<Self>) {
-        self.official_epoch += 1;
-        self.official_resolution_epoch += 1;
-        self.official_resolution_requests.clear();
-        let epoch = self.official_epoch;
-        let url = crate::official::catalog_url();
+    pub fn refresh_opensource_catalog(&mut self, cx: &mut Context<Self>) {
+        self.opensource_epoch += 1;
+        self.opensource_resolution_epoch += 1;
+        self.opensource_resolution_requests.clear();
+        let epoch = self.opensource_epoch;
+        let url = crate::opensource::catalog_url();
         let proxy = self.state.settings.proxy.clone();
-        self.state.official.status = crate::official::OfficialLoadState::Loading;
-        self.state.official.catalog = None;
-        self.state.official.page = 0;
-        self.state.official.installed.clear();
-        self.state.official.resolutions.clear();
+        self.state.opensource.status = crate::opensource::OpenSourceLoadState::Loading;
+        self.state.opensource.catalog = None;
+        self.state.opensource.page = 0;
+        self.state.opensource.installed.clear();
+        self.state.opensource.resolutions.clear();
         self.state.status = self.state.status_for(self.state.route);
         cx.notify();
         self.spawn_refresh(cx.spawn(async move |this, cx| {
             let result = cx
-                .background_spawn(async move { crate::official::fetch_catalog(&url, &proxy) })
+                .background_spawn(async move { crate::opensource::fetch_catalog(&url, &proxy) })
                 .await;
             let _ = this.update(cx, |this, cx| {
-                if epoch != this.official_epoch {
+                if epoch != this.opensource_epoch {
                     return;
                 }
                 match result {
                     Ok(catalog) => {
-                        this.state.official.catalog = Some(catalog);
-                        this.state.official.status = crate::official::OfficialLoadState::Ready;
+                        this.state.opensource.catalog = Some(catalog);
+                        this.state.opensource.status = crate::opensource::OpenSourceLoadState::Ready;
                         this.state.status = this.state.status_for(this.state.route);
-                        this.detect_visible_official(cx);
+                        this.detect_visible_opensource(cx);
                         cx.notify();
                     }
                     Err(error) => {
-                        this.state.official.catalog = None;
-                        this.state.official.installed.clear();
-                        this.state.official.status =
-                            crate::official::OfficialLoadState::Failed(error.localized());
+                        this.state.opensource.catalog = None;
+                        this.state.opensource.installed.clear();
+                        this.state.opensource.status =
+                            crate::opensource::OpenSourceLoadState::Failed(error.localized());
                         this.state.status = this.state.status_for(this.state.route);
                         cx.notify();
                     }
@@ -536,78 +536,78 @@ impl AppView {
 
     /// Detect only the variants represented by the current page on the host.
     /// Cached values, including `Checking`, suppress duplicate child processes.
-    pub(crate) fn detect_visible_official(&mut self, cx: &mut Context<Self>) {
-        if self.state.route != Route::OfficialInstall
+    pub(crate) fn detect_visible_opensource(&mut self, cx: &mut Context<Self>) {
+        if self.state.route != Route::OpenSourceInstall
             || !matches!(
-                &self.state.official.status,
-                crate::official::OfficialLoadState::Ready
+                &self.state.opensource.status,
+                crate::opensource::OpenSourceLoadState::Ready
             )
         {
             return;
         }
         let (Some(host_os), Some(host_arch)) = (
-            crate::official::OfficialOs::host(),
-            crate::official::OfficialArch::host(),
+            crate::opensource::OpenSourceOs::host(),
+            crate::opensource::OpenSourceArch::host(),
         ) else {
             return;
         };
         let (detections, effective_page) = {
-            let official = &self.state.official;
-            let visible = crate::official::visible_official_apps_for_language(
-                official,
+            let opensource = &self.state.opensource;
+            let visible = crate::opensource::visible_opensource_apps_for_language(
+                opensource,
                 self.state.settings.language.as_str(),
             );
-            let (page_apps, page, _) = crate::state::page_slice(&visible, official.page);
+            let (page_apps, page, _) = crate::state::page_slice(&visible, opensource.page);
             (
-                crate::official::pending_official_detections(
+                crate::opensource::pending_opensource_detections(
                     page_apps,
                     host_os,
                     host_arch,
-                    &official.installed,
+                    &opensource.installed,
                 ),
                 page,
             )
         };
-        self.state.official.page = effective_page;
+        self.state.opensource.page = effective_page;
         if detections.is_empty() {
             return;
         }
         for (id, _) in &detections {
             self.state
-                .official
+                .opensource
                 .installed
-                .insert(id.clone(), crate::official::OfficialInstallState::Checking);
+                .insert(id.clone(), crate::opensource::OpenSourceInstallState::Checking);
         }
-        let epoch = self.official_epoch;
+        let epoch = self.opensource_epoch;
         self.spawn_refresh(cx.spawn(async move |this, cx| {
             let results = cx
                 .background_spawn(async move {
                     detections
                         .into_iter()
                         .map(|(id, detection)| {
-                            let state = crate::official::detect_installation(Some(&detection));
+                            let state = crate::opensource::detect_installation(Some(&detection));
                             (id, state)
                         })
                         .collect::<Vec<_>>()
                 })
                 .await;
             let _ = this.update(cx, |this, cx| {
-                if epoch != this.official_epoch {
+                if epoch != this.opensource_epoch {
                     return;
                 }
                 for (id, state) in results {
-                    this.state.official.installed.insert(id, state);
+                    this.state.opensource.installed.insert(id, state);
                 }
                 cx.notify();
             });
         }));
     }
 
-    fn detect_official_variant(&mut self, variant_id: String, cx: &mut Context<Self>) {
-        let detection = self.state.official.catalog.as_ref().and_then(|catalog| {
+    fn detect_opensource_variant(&mut self, variant_id: String, cx: &mut Context<Self>) {
+        let detection = self.state.opensource.catalog.as_ref().and_then(|catalog| {
             let host = (
-                crate::official::OfficialOs::host(),
-                crate::official::OfficialArch::host(),
+                crate::opensource::OpenSourceOs::host(),
+                crate::opensource::OpenSourceArch::host(),
             );
             catalog
                 .apps
@@ -624,50 +624,50 @@ impl AppView {
         });
         let Some(detection) = detection else {
             self.state
-                .official
+                .opensource
                 .installed
-                .insert(variant_id, crate::official::OfficialInstallState::Unknown);
+                .insert(variant_id, crate::opensource::OpenSourceInstallState::Unknown);
             cx.notify();
             return;
         };
-        self.state.official.installed.insert(
+        self.state.opensource.installed.insert(
             variant_id.clone(),
-            crate::official::OfficialInstallState::Checking,
+            crate::opensource::OpenSourceInstallState::Checking,
         );
-        let epoch = self.official_epoch;
+        let epoch = self.opensource_epoch;
         self.spawn_refresh(cx.spawn(async move |this, cx| {
             let state = cx
                 .background_spawn(
-                    async move { crate::official::detect_installation(Some(&detection)) },
+                    async move { crate::opensource::detect_installation(Some(&detection)) },
                 )
                 .await;
             let _ = this.update(cx, |this, cx| {
-                if epoch == this.official_epoch {
-                    this.state.official.installed.insert(variant_id, state);
+                if epoch == this.opensource_epoch {
+                    this.state.opensource.installed.insert(variant_id, state);
                     cx.notify();
                 }
             });
         }));
     }
 
-    pub fn prepare_official(&mut self, variant_id: &str, cx: &mut Context<Self>) {
+    pub fn prepare_opensource(&mut self, variant_id: &str, cx: &mut Context<Self>) {
         if matches!(
-            self.state.official.resolutions.get(variant_id),
+            self.state.opensource.resolutions.get(variant_id),
             Some(
-                crate::official::OfficialResolutionState::Resolving
-                    | crate::official::OfficialResolutionState::Failed(_)
+                crate::opensource::OpenSourceResolutionState::Resolving
+                    | crate::opensource::OpenSourceResolutionState::Failed(_)
             )
         ) {
             return;
         }
-        let release = self.state.official.catalog.as_ref().and_then(|catalog| {
+        let release = self.state.opensource.catalog.as_ref().and_then(|catalog| {
             catalog
                 .apps
                 .iter()
                 .flat_map(|app| app.variants.iter())
                 .find(|variant| variant.id == variant_id)
                 .and_then(|variant| match &variant.method {
-                    crate::official::OfficialMethod::GithubRelease {
+                    crate::opensource::OpenSourceMethod::GithubRelease {
                         repository,
                         packages,
                     } => Some((variant.clone(), repository.clone(), packages.clone())),
@@ -677,38 +677,38 @@ impl AppView {
         let Some((variant, repository, packages)) = release else {
             return;
         };
-        let Some(host) = crate::official::resolver::HostContext::host() else {
-            self.state.official.resolutions.insert(
+        let Some(host) = crate::opensource::resolver::HostContext::host() else {
+            self.state.opensource.resolutions.insert(
                 variant_id.to_owned(),
-                crate::official::OfficialResolutionState::Failed(tr!(
-                    "official.resolve.unsupported_host"
+                crate::opensource::OpenSourceResolutionState::Failed(tr!(
+                    "opensource.resolve.unsupported_host"
                 )),
             );
             cx.notify();
             return;
         };
-        self.official_resolution_epoch += 1;
-        let request = self.official_resolution_epoch;
-        self.official_resolution_requests
+        self.opensource_resolution_epoch += 1;
+        let request = self.opensource_resolution_epoch;
+        self.opensource_resolution_requests
             .insert(variant_id.to_owned(), request);
-        self.state.official.resolutions.insert(
+        self.state.opensource.resolutions.insert(
             variant_id.to_owned(),
-            crate::official::OfficialResolutionState::Resolving,
+            crate::opensource::OpenSourceResolutionState::Resolving,
         );
         let id = variant_id.to_owned();
-        let catalog_epoch = self.official_epoch;
+        let catalog_epoch = self.opensource_epoch;
         let proxy = self.state.settings.proxy.clone();
-        let allow_http = std::env::var_os("PAKKIT_OFFICIAL_CATALOG_URL").is_some();
+        let allow_http = std::env::var_os("PAKKIT_OPENSOURCE_CATALOG_URL").is_some();
         cx.notify();
         self.spawn_refresh(cx.spawn(async move |this, cx| {
             let result = cx
                 .background_spawn(async move {
-                    crate::official::resolver::resolve_release(
+                    crate::opensource::resolver::resolve_release(
                         &repository,
                         &packages,
                         &variant,
                         host,
-                        crate::official::resolver::NetworkOptions {
+                        crate::opensource::resolver::NetworkOptions {
                             proxy: &proxy,
                             allow_http,
                         },
@@ -716,38 +716,38 @@ impl AppView {
                 })
                 .await;
             let _ = this.update(cx, |this, cx| {
-                if catalog_epoch != this.official_epoch
-                    || this.official_resolution_requests.get(&id) != Some(&request)
+                if catalog_epoch != this.opensource_epoch
+                    || this.opensource_resolution_requests.get(&id) != Some(&request)
                 {
                     return;
                 }
-                this.official_resolution_requests.remove(&id);
+                this.opensource_resolution_requests.remove(&id);
                 let state = match result {
                     Ok(resolved) => {
-                        crate::official::OfficialResolutionState::Resolved(Box::new(resolved))
+                        crate::opensource::OpenSourceResolutionState::Resolved(Box::new(resolved))
                     }
                     Err(error) => {
-                        crate::official::OfficialResolutionState::Failed(error.localized())
+                        crate::opensource::OpenSourceResolutionState::Failed(error.localized())
                     }
                 };
-                this.state.official.resolutions.insert(id, state);
+                this.state.opensource.resolutions.insert(id, state);
                 cx.notify();
             });
         }));
     }
 
-    pub fn retry_official_resolution(&mut self, variant_id: &str, cx: &mut Context<Self>) {
-        self.state.official.resolutions.remove(variant_id);
-        self.prepare_official(variant_id, cx);
+    pub fn retry_opensource_resolution(&mut self, variant_id: &str, cx: &mut Context<Self>) {
+        self.state.opensource.resolutions.remove(variant_id);
+        self.prepare_opensource(variant_id, cx);
     }
 
-    pub fn enqueue_official(
+    pub fn enqueue_opensource(
         &mut self,
         variant_id: &str,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let spec = self.state.official.catalog.as_ref().and_then(|catalog| {
+        let spec = self.state.opensource.catalog.as_ref().and_then(|catalog| {
             catalog.apps.iter().find_map(|app| {
                 app.variants
                     .iter()
@@ -755,14 +755,14 @@ impl AppView {
                     .and_then(|variant| {
                         let dynamic = matches!(
                             &variant.method,
-                            crate::official::OfficialMethod::GithubRelease { .. }
+                            crate::opensource::OpenSourceMethod::GithubRelease { .. }
                         );
                         if dynamic {
-                            match self.state.official.resolutions.get(variant_id) {
-                                Some(crate::official::OfficialResolutionState::Resolved(
+                            match self.state.opensource.resolutions.get(variant_id) {
+                                Some(crate::opensource::OpenSourceResolutionState::Resolved(
                                     resolved,
                                 )) if resolved.variant_id == variant_id => {
-                                    crate::queue::OfficialQueueSpec::resolved(
+                                    crate::queue::OpenSourceQueueSpec::resolved(
                                         app,
                                         variant,
                                         *resolved.clone(),
@@ -771,17 +771,17 @@ impl AppView {
                                 _ => None,
                             }
                         } else {
-                            Some(crate::queue::OfficialQueueSpec::new(app, variant))
+                            Some(crate::queue::OpenSourceQueueSpec::new(app, variant))
                         }
                     })
             })
         });
         let Some(spec) = spec else {
-            window.push_notification(Notification::warning(tr!("official.resolve.not_ready")), cx);
+            window.push_notification(Notification::warning(tr!("opensource.resolve.not_ready")), cx);
             return;
         };
         let name = spec.app_id.clone();
-        match crate::queue::enqueue_official(&mut self.state, spec) {
+        match crate::queue::enqueue_opensource(&mut self.state, spec) {
             Enqueued::Added(_) => {
                 self.state.queue_open = true;
                 window.push_notification(
@@ -799,8 +799,8 @@ impl AppView {
         cx.notify();
     }
 
-    pub fn open_official_url(&mut self, url: String, window: &mut Window, cx: &mut Context<Self>) {
-        match crate::official::open_path(std::path::Path::new(&url)) {
+    pub fn open_opensource_url(&mut self, url: String, window: &mut Window, cx: &mut Context<Self>) {
+        match crate::opensource::open_path(std::path::Path::new(&url)) {
             Ok(()) => {}
             Err(error) => window.push_notification(Notification::error(error.localized()), cx),
         }
@@ -1171,18 +1171,18 @@ impl AppView {
     /// Start every entry the concurrency limit allows.
     pub fn pump(&mut self, cx: &mut Context<Self>) {
         for ix in queue::startable(&self.state) {
-            let official_variant_id = self.state.queue[ix]
-                .official
+            let opensource_variant_id = self.state.queue[ix]
+                .opensource
                 .as_ref()
                 .map(|spec| spec.variant.id.clone());
-            if let Some(official_variant_id) = official_variant_id {
-                if queue::begin_official(&mut self.state, ix).is_none() {
+            if let Some(opensource_variant_id) = opensource_variant_id {
+                if queue::begin_opensource(&mut self.state, ix).is_none() {
                     continue;
                 }
                 let item = self.state.queue[ix].clone();
                 let uid = item.uid;
                 let proxy = self.state.settings.proxy.clone();
-                let allow_http = std::env::var_os("PAKKIT_OFFICIAL_CATALOG_URL").is_some();
+                let allow_http = std::env::var_os("PAKKIT_OPENSOURCE_CATALOG_URL").is_some();
                 logging::append(
                     "start",
                     &format!("{} {} → {}", item.action.label(), item.name, item.log),
@@ -1190,11 +1190,11 @@ impl AppView {
                 cx.spawn(async move |this, cx| {
                     let result = cx
                         .background_spawn(async move {
-                            let spec = item.official.as_ref().expect("official queue item");
+                            let spec = item.opensource.as_ref().expect("opensource queue item");
                             if let Some(resolved) = &spec.resolved {
-                                crate::official::install::run_resolved(resolved, &proxy, allow_http)
+                                crate::opensource::install::run_resolved(resolved, &proxy, allow_http)
                             } else {
-                                crate::official::run_method(
+                                crate::opensource::run_method(
                                     &spec.variant.method,
                                     &spec.variant,
                                     spec.variant.interactive,
@@ -1206,9 +1206,9 @@ impl AppView {
                         .await;
                     let should_detect = result
                         .as_ref()
-                        .is_ok_and(crate::official::OfficialOutcome::should_detect);
+                        .is_ok_and(crate::opensource::OpenSourceOutcome::should_detect);
                     let _ = this.update(cx, |this, cx| {
-                        queue::complete_official(&mut this.state, uid, result);
+                        queue::complete_opensource(&mut this.state, uid, result);
                         if let Some(item) = this.state.queue.iter().find(|item| item.uid == uid) {
                             logging::append(
                                 if item.state == QueueState::Done {
@@ -1220,7 +1220,7 @@ impl AppView {
                             );
                         }
                         if should_detect {
-                            this.detect_official_variant(official_variant_id, cx);
+                            this.detect_opensource_variant(opensource_variant_id, cx);
                         }
                         this.pump(cx);
                         cx.notify();
@@ -1550,10 +1550,10 @@ impl AppView {
             ),
             ("search", tr!("nav.search"), IconKey::Search, Route::Search),
             (
-                "official-install",
-                tr!("nav.official"),
+                "opensource-install",
+                tr!("nav.opensource"),
                 IconKey::Network,
-                Route::OfficialInstall,
+                Route::OpenSourceInstall,
             ),
             (
                 "installed",
@@ -1663,7 +1663,7 @@ impl AppView {
             install_location: self.install_location_input.clone(),
             proxy: self.proxy_input.clone(),
             backend_path: self.backend_path_input.clone(),
-            official_search: self.official_search_input.clone(),
+            opensource_search: self.opensource_search_input.clone(),
         }
     }
 
@@ -1677,20 +1677,20 @@ impl AppView {
                     .id("content")
                     .flex_1()
                     .min_h_0()
-                    // Search, category detail, and Official own their scroll
+                    // Search, category detail, and OpenSource own their scroll
                     // regions and pin surrounding chrome, so the pane must
                     // clip instead of scroll.
                     .when(
                         matches!(
                             self.state.route,
-                            Route::Search | Route::Category(_) | Route::OfficialInstall
+                            Route::Search | Route::Category(_) | Route::OpenSourceInstall
                         ),
                         |this| this.overflow_hidden(),
                     )
                     .when(
                         !matches!(
                             self.state.route,
-                            Route::Search | Route::Category(_) | Route::OfficialInstall
+                            Route::Search | Route::Category(_) | Route::OpenSourceInstall
                         ),
                         |this| this.overflow_y_scroll(),
                     )
@@ -2038,7 +2038,7 @@ fn queue_row(
                                 } else {
                                     path.parent().unwrap_or(path.as_path())
                                 };
-                                match crate::official::open_path(target) {
+                                match crate::opensource::open_path(target) {
                                     Ok(()) => window.push_notification(
                                         Notification::success(tr!("queue.folder_opened")),
                                         cx,

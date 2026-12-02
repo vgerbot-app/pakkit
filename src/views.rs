@@ -7,9 +7,9 @@ use crate::dialogs;
 use crate::icons::{IconKey, icon};
 use crate::logging;
 use crate::model::{CategoryId, Package};
-use crate::official::{
-    OfficialApp, OfficialArch, OfficialInstallState, OfficialLoadState, OfficialMethod, OfficialOs,
-    OfficialVariant, variant_for, visible_official_apps_for_language,
+use crate::opensource::{
+    OpenSourceApp, OpenSourceArch, OpenSourceInstallState, OpenSourceLoadState, OpenSourceMethod, OpenSourceOs,
+    OpenSourceVariant, variant_for, visible_opensource_apps_for_language,
 };
 use crate::queue::QueueAction;
 use crate::shell::AppView;
@@ -34,7 +34,7 @@ pub struct ShellInputs {
     pub install_location: Entity<InputState>,
     pub proxy: Entity<InputState>,
     pub backend_path: Entity<InputState>,
-    pub official_search: Entity<InputState>,
+    pub opensource_search: Entity<InputState>,
 }
 
 /// Dispatch to the active route's renderer.
@@ -53,7 +53,7 @@ pub fn render(
         Route::Categories => categories(state, &p, cx),
         Route::Category(id) => category_detail(state, &p, id, cx),
         Route::Search => search(state, search_command, &p, cx),
-        Route::OfficialInstall => official_install(state, inputs, &p, cx),
+        Route::OpenSourceInstall => opensource_install(state, inputs, &p, cx),
         Route::Installed => installed(state, &p, cx),
         Route::Updates => updates(state, &p, cx),
         Route::Sources => sources(state, &p, cx),
@@ -1306,20 +1306,20 @@ fn installed_row(
 
 // --------------------------------------------------------------- 开源软件
 
-fn official_install(
+fn opensource_install(
     state: &AppState,
     inputs: &ShellInputs,
     p: &Palette,
     cx: &mut Context<AppView>,
 ) -> AnyElement {
-    let loading = matches!(state.official.status, OfficialLoadState::Loading);
+    let loading = matches!(state.opensource.status, OpenSourceLoadState::Loading);
     let head = widgets::page_head(
         p,
-        tr!("official.title"),
+        tr!("opensource.title"),
         if loading {
-            Some(tr!("official.loading").into())
+            Some(tr!("opensource.loading").into())
         } else {
-            Some(tr!("official.subtitle").into())
+            Some(tr!("opensource.subtitle").into())
         },
         vec![
             div()
@@ -1331,14 +1331,14 @@ fn official_install(
                     widgets::btn(
                         cx,
                         p,
-                        "official-refresh",
+                        "opensource-refresh",
                         BtnKind::Soft,
                         BtnSize::Regular,
-                        tr!("official.refresh"),
+                        tr!("opensource.refresh"),
                     )
                     .disabled(loading)
                     .on_click(cx.listener(|this, _, _, cx| {
-                        this.refresh_official_catalog(cx);
+                        this.refresh_opensource_catalog(cx);
                     })),
                 )
                 .into_any_element(),
@@ -1351,21 +1351,21 @@ fn official_install(
                     widgets::btn(
                         cx,
                         p,
-                        "official-submit",
+                        "opensource-submit",
                         BtnKind::Primary,
                         BtnSize::Regular,
-                        tr!("official.submit"),
+                        tr!("opensource.submit"),
                     )
                     .on_click(cx.listener(|this, _, window, cx| {
-                        dialogs::official_submission(this, window, cx);
+                        dialogs::opensource_submission(this, window, cx);
                     })),
                 )
                 .into_any_element(),
         ],
     );
 
-    let (filters, body) = match &state.official.status {
-        OfficialLoadState::Loading => (
+    let (filters, body) = match &state.opensource.status {
+        OpenSourceLoadState::Loading => (
             None,
             div()
                 .flex()
@@ -1374,57 +1374,57 @@ fn official_install(
                 .children((0..6).map(|_| widgets::skeleton_card(p).into_any_element()))
                 .into_any_element(),
         ),
-        OfficialLoadState::Failed(error) => (
+        OpenSourceLoadState::Failed(error) => (
             None,
             widgets::empty_state(
                 p,
                 IconKey::Warning,
-                tr!("official.load_failed"),
+                tr!("opensource.load_failed"),
                 error.clone(),
                 vec![
                     widgets::btn(
                         cx,
                         p,
-                        "official-retry",
+                        "opensource-retry",
                         BtnKind::Primary,
                         BtnSize::Regular,
-                        tr!("official.retry"),
+                        tr!("opensource.retry"),
                     )
                     .on_click(cx.listener(|this, _, _, cx| {
-                        this.refresh_official_catalog(cx);
+                        this.refresh_opensource_catalog(cx);
                     }))
                     .into_any_element(),
                 ],
             )
             .into_any_element(),
         ),
-        OfficialLoadState::Ready => {
-            let (filters, body) = official_ready(state, inputs, p, cx);
+        OpenSourceLoadState::Ready => {
+            let (filters, body) = opensource_ready(state, inputs, p, cx);
             (Some(filters), body)
         }
     };
     let has_filters = filters.is_some();
 
-    let status = match &state.official.status {
-        OfficialLoadState::Ready => state.official.catalog.as_ref().map_or_else(
-            || tr!("official.status_empty"),
+    let status = match &state.opensource.status {
+        OpenSourceLoadState::Ready => state.opensource.catalog.as_ref().map_or_else(
+            || tr!("opensource.status_empty"),
             |catalog| {
                 tr!(
-                    "official.status_ready",
+                    "opensource.status_ready",
                     version = catalog.catalog_version.clone(),
                     count = catalog.apps.len()
                 )
             },
         ),
-        OfficialLoadState::Loading => tr!("official.loading"),
-        OfficialLoadState::Failed(_) => tr!("official.load_failed"),
+        OpenSourceLoadState::Loading => tr!("opensource.loading"),
+        OpenSourceLoadState::Failed(_) => tr!("opensource.load_failed"),
     };
     let platform = div()
         .flex()
         .items_center()
         .gap(px(8.))
-        .child(state.official.os.map_or("—", OfficialOs::label))
-        .child(state.official.arch.map_or("—", OfficialArch::label));
+        .child(state.opensource.os.map_or("—", OpenSourceOs::label))
+        .child(state.opensource.arch.map_or("—", OpenSourceArch::label));
 
     div()
         .flex()
@@ -1434,7 +1434,7 @@ fn official_install(
         .children(filters.map(|filters| div().flex_none().px(px(24.)).pt(px(16.)).child(filters)))
         .child(
             div()
-                .id("official-content")
+                .id("opensource-content")
                 .flex_1()
                 .min_h_0()
                 .overflow_y_scroll()
@@ -1464,20 +1464,20 @@ fn official_install(
         .into_any_element()
 }
 
-fn official_ready(
+fn opensource_ready(
     state: &AppState,
     inputs: &ShellInputs,
     p: &Palette,
     cx: &mut Context<AppView>,
 ) -> (AnyElement, AnyElement) {
     let language = state.settings.language.as_str();
-    let visible = visible_official_apps_for_language(&state.official, language);
-    let (page_apps, page, pages) = page_slice(&visible, state.official.page);
-    let os_items: Vec<(Option<OfficialOs>, String)> = OfficialOs::ALL
+    let visible = visible_opensource_apps_for_language(&state.opensource, language);
+    let (page_apps, page, pages) = page_slice(&visible, state.opensource.page);
+    let os_items: Vec<(Option<OpenSourceOs>, String)> = OpenSourceOs::ALL
         .iter()
         .map(|os| (Some(*os), os.label().to_owned()))
         .collect();
-    let arch_items: Vec<(Option<OfficialArch>, String)> = OfficialArch::ALL
+    let arch_items: Vec<(Option<OpenSourceArch>, String)> = OpenSourceArch::ALL
         .iter()
         .map(|arch| (Some(*arch), arch.label().to_owned()))
         .collect();
@@ -1485,18 +1485,18 @@ fn official_ready(
         None,
         format!(
             "{} ({})",
-            tr!("official.all"),
-            official_platform_count(state, None)
+            tr!("opensource.all"),
+            opensource_platform_count(state, None)
         ),
     )];
-    if let Some(catalog) = &state.official.catalog {
+    if let Some(catalog) = &state.opensource.catalog {
         for category in &catalog.categories {
             category_items.push((
                 Some(category.id.clone()),
                 format!(
                     "{} ({})",
                     category.name.get(language),
-                    official_platform_count(state, Some(&category.id))
+                    opensource_platform_count(state, Some(&category.id))
                 ),
             ));
         }
@@ -1510,54 +1510,54 @@ fn official_ready(
         .mb(px(22.))
         .child(
             div().flex_1().min_w(px(200.)).child(
-                widgets::field(p, &inputs.official_search)
+                widgets::field(p, &inputs.opensource_search)
                     .prefix(icon(IconKey::Search, px(15.), p.muted).into_any_element()),
             ),
         )
         .child(widgets::seg_dropdown(
             cx,
             p,
-            "official-category",
+            "opensource-category",
             &category_items,
-            state.official.category.clone(),
+            state.opensource.category.clone(),
             seg_handler(cx, |this, value, _, cx| {
-                this.state.official.category = value;
-                this.state.official.page = 0;
-                this.detect_visible_official(cx);
+                this.state.opensource.category = value;
+                this.state.opensource.page = 0;
+                this.detect_visible_opensource(cx);
                 cx.notify();
             }),
         ))
         .child(widgets::seg_dropdown(
             cx,
             p,
-            "official-os",
+            "opensource-os",
             &os_items,
-            state.official.os,
+            state.opensource.os,
             seg_handler(cx, |this, value, _, cx| {
-                this.state.official.os = value;
-                this.state.official.page = 0;
+                this.state.opensource.os = value;
+                this.state.opensource.page = 0;
                 this.state.status = this.state.status_for(this.state.route);
-                this.detect_visible_official(cx);
+                this.detect_visible_opensource(cx);
                 cx.notify();
             }),
         ))
         .child(widgets::seg_dropdown(
             cx,
             p,
-            "official-arch",
+            "opensource-arch",
             &arch_items,
-            state.official.arch,
+            state.opensource.arch,
             seg_handler(cx, |this, value, _, cx| {
-                this.state.official.arch = value;
-                this.state.official.page = 0;
+                this.state.opensource.arch = value;
+                this.state.opensource.page = 0;
                 this.state.status = this.state.status_for(this.state.route);
-                this.detect_visible_official(cx);
+                this.detect_visible_opensource(cx);
                 cx.notify();
             }),
         ));
 
     let mut groups = Vec::new();
-    if let Some(catalog) = &state.official.catalog {
+    if let Some(catalog) = &state.opensource.catalog {
         for category in &catalog.categories {
             let apps: Vec<_> = page_apps
                 .iter()
@@ -1580,8 +1580,8 @@ fn official_ready(
                                     .items_center()
                                     .gap(px(8.))
                                     .child(icon(
-                                        official_category_icon(&category.icon)
-                                            .expect("validated official category icon"),
+                                        opensource_category_icon(&category.icon)
+                                            .expect("validated opensource category icon"),
                                         px(17.),
                                         color,
                                     ))
@@ -1595,7 +1595,7 @@ fn official_ready(
                                         div()
                                             .text_size(px(FONT_META))
                                             .text_color(p.muted)
-                                            .child(tr!("official.group_count", count = apps.len())),
+                                            .child(tr!("opensource.group_count", count = apps.len())),
                                     ),
                             )
                             .child(
@@ -1612,15 +1612,15 @@ fn official_ready(
                             .flex_wrap()
                             .gap(px(11.))
                             .children(apps.iter().map(|app| {
-                                let Some(variant) = state.official.os.and_then(|os| {
+                                let Some(variant) = state.opensource.os.and_then(|os| {
                                     state
-                                        .official
+                                        .opensource
                                         .arch
                                         .and_then(|arch| variant_for(app, os, arch))
                                 }) else {
                                     return div().into_any_element();
                                 };
-                                official_card(state, p, app, variant, cx)
+                                opensource_card(state, p, app, variant, cx)
                             })),
                     )
                     .into_any_element(),
@@ -1633,8 +1633,8 @@ fn official_ready(
             this.child(widgets::empty_state(
                 p,
                 IconKey::Search,
-                tr!("official.empty"),
-                tr!("official.empty_hint"),
+                tr!("opensource.empty"),
+                tr!("opensource.empty_hint"),
                 Vec::new(),
             ))
         })
@@ -1642,14 +1642,14 @@ fn official_ready(
         .when(pages > 1, |this| {
             this.child(pager(
                 p,
-                "official-pager",
+                "opensource-pager",
                 page,
                 pages,
                 visible.len(),
                 cx,
                 |this, next, cx| {
-                    this.state.official.page = next;
-                    this.detect_visible_official(cx);
+                    this.state.opensource.page = next;
+                    this.detect_visible_opensource(cx);
                 },
             ))
         })
@@ -1658,11 +1658,11 @@ fn official_ready(
     (filters.into_any_element(), results)
 }
 
-fn official_platform_count(state: &AppState, category: Option<&str>) -> usize {
+fn opensource_platform_count(state: &AppState, category: Option<&str>) -> usize {
     let (Some(catalog), Some(os), Some(arch)) = (
-        state.official.catalog.as_ref(),
-        state.official.os,
-        state.official.arch,
+        state.opensource.catalog.as_ref(),
+        state.opensource.os,
+        state.opensource.arch,
     ) else {
         return 0;
     };
@@ -1674,7 +1674,7 @@ fn official_platform_count(state: &AppState, category: Option<&str>) -> usize {
         .count()
 }
 
-fn official_category_icon(value: &str) -> Option<IconKey> {
+fn opensource_category_icon(value: &str) -> Option<IconKey> {
     match value {
         "code" => Some(IconKey::Code),
         "cpu" => Some(IconKey::Cpu),
@@ -1692,49 +1692,49 @@ fn official_category_icon(value: &str) -> Option<IconKey> {
     }
 }
 
-fn official_method_labels(method: &OfficialMethod) -> (String, String) {
+fn opensource_method_labels(method: &OpenSourceMethod) -> (String, String) {
     match method {
-        OfficialMethod::Script { .. } => {
-            (tr!("official.method.script"), tr!("official.action.script"))
+        OpenSourceMethod::Script { .. } => {
+            (tr!("opensource.method.script"), tr!("opensource.action.script"))
         }
-        OfficialMethod::PackageManager { .. } => (
-            tr!("official.method.package_manager"),
-            tr!("official.detail.install"),
+        OpenSourceMethod::PackageManager { .. } => (
+            tr!("opensource.method.package_manager"),
+            tr!("opensource.detail.install"),
         ),
-        OfficialMethod::GithubRelease { .. } => (
-            tr!("official.method.release"),
-            tr!("official.detail.install"),
+        OpenSourceMethod::GithubRelease { .. } => (
+            tr!("opensource.method.release"),
+            tr!("opensource.detail.install"),
         ),
-        OfficialMethod::Portable { .. } => (
-            tr!("official.method.portable"),
-            tr!("official.detail.install_portable"),
+        OpenSourceMethod::Portable { .. } => (
+            tr!("opensource.method.portable"),
+            tr!("opensource.detail.install_portable"),
         ),
     }
 }
 
-fn official_card(
+fn opensource_card(
     state: &AppState,
     p: &Palette,
-    app: &OfficialApp,
-    variant: &OfficialVariant,
+    app: &OpenSourceApp,
+    variant: &OpenSourceVariant,
     cx: &mut Context<AppView>,
 ) -> AnyElement {
     let variant_id = variant.id.clone();
     let detail_id = variant_id.clone();
     let action_id = variant_id.clone();
     let install_state = state
-        .official
+        .opensource
         .installed
         .get(&variant.id)
         .copied()
-        .unwrap_or(OfficialInstallState::Unknown);
+        .unwrap_or(OpenSourceInstallState::Unknown);
     let state_kind = match install_state {
-        OfficialInstallState::Checking => PillKind::Accent,
-        OfficialInstallState::Installed => PillKind::Ok,
-        OfficialInstallState::NotInstalled => PillKind::Line,
-        OfficialInstallState::Unknown => PillKind::Warn,
+        OpenSourceInstallState::Checking => PillKind::Accent,
+        OpenSourceInstallState::Installed => PillKind::Ok,
+        OpenSourceInstallState::NotInstalled => PillKind::Line,
+        OpenSourceInstallState::Unknown => PillKind::Warn,
     };
-    let (method_label, action_label) = official_method_labels(&variant.method);
+    let (method_label, action_label) = opensource_method_labels(&variant.method);
     let accent = Palette::from_hex(&app.accent);
 
     widgets::card_hover(
@@ -1788,7 +1788,7 @@ fn official_card(
                                     .child(app.publisher.clone()),
                             ),
                     )
-                    .child(widgets::pill(p, PillKind::Ok, tr!("official.official"))),
+                    .child(widgets::pill(p, PillKind::Ok, tr!("opensource.opensource"))),
             )
             .child(
                 div()
@@ -1809,7 +1809,7 @@ fn official_card(
                     .bg(p.surface2)
                     .text_size(px(FONT_META))
                     .child(icon(
-                        if matches!(variant.method, OfficialMethod::Script { .. }) {
+                        if matches!(variant.method, OpenSourceMethod::Script { .. }) {
                             IconKey::Terminal
                         } else {
                             IconKey::Download
@@ -1827,9 +1827,9 @@ fn official_card(
                                 p.muted
                             })
                             .child(if variant.requires_admin {
-                                tr!("official.admin_required")
+                                tr!("opensource.admin_required")
                             } else {
-                                tr!("official.current_user")
+                                tr!("opensource.current_user")
                             }),
                     ),
             )
@@ -1842,28 +1842,28 @@ fn official_card(
                     .mt(px(12.))
                     .child(
                         div()
-                            .id(SharedString::from(format!("official-detail-{detail_id}")))
+                            .id(SharedString::from(format!("opensource-detail-{detail_id}")))
                             .text_size(px(FONT_META))
                             .text_color(p.muted)
                             .cursor_pointer()
                             .hover(|this| this.text_color(p.accent))
                             .on_click(cx.listener(move |this, _, window, cx| {
-                                dialogs::official_detail(this, &detail_id, window, cx);
+                                dialogs::opensource_detail(this, &detail_id, window, cx);
                             }))
-                            .child(tr!("official.details")),
+                            .child(tr!("opensource.details")),
                     )
                     .child(
                         widgets::btn(
                             cx,
                             p,
-                            SharedString::from(format!("official-action-{action_id}")),
+                            SharedString::from(format!("opensource-action-{action_id}")),
                             BtnKind::Primary,
                             BtnSize::Small,
                             action_label,
                         )
                         .on_click(cx.listener(
                             move |this, _, window, cx| {
-                                dialogs::official_detail(this, &action_id, window, cx);
+                                dialogs::opensource_detail(this, &action_id, window, cx);
                             },
                         )),
                     ),
@@ -2626,8 +2626,8 @@ fn language_segments(state: &AppState, p: &Palette, cx: &mut Context<AppView>) -
         this.search_input.update(cx, |input, cx| {
             input.set_placeholder(tr!("search.placeholder"), window, cx);
         });
-        this.official_search_input.update(cx, |input, cx| {
-            input.set_placeholder(tr!("official.search_placeholder"), window, cx);
+        this.opensource_search_input.update(cx, |input, cx| {
+            input.set_placeholder(tr!("opensource.search_placeholder"), window, cx);
         });
         cx.notify();
     });

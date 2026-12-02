@@ -10,7 +10,7 @@ nav:
   sources: "Sources"
   settings: "Settings"
   theme: "Theme"
-  official: "Open Source Software"
+  opensource: "Open Source Software"
   queue: "Install Queue"
 
 status:
@@ -27,7 +27,7 @@ status:
   sources_count: "Sources %{count}"
   queue_count: "Queue %{count}"
   settings: "Settings"
-  official_ready: "Catalog %{version} (%{count} apps)"
+  opensource_ready: "Catalog %{version} (%{count} apps)"
 
 filter:
   all: "All"
@@ -116,7 +116,7 @@ queue:
   action:
     install: "Install"
     upgrade: "Upgrade"
-    official_install: "Open-source install"
+    opensource_install: "Open-source install"
     upgrade_all: "Upgrade all"
   row:
     pending: "Waiting"
@@ -298,21 +298,21 @@ notification:
   source_added: "Source added"
   source_updated: "Source updated"
   source_removed: "Source removed"
-  official_variant_missing: "This install method changed. Refresh the catalog and try again."
-  official_submission_unavailable: "The catalog is not ready, so software cannot be submitted yet."
-  official_name_empty: "Software name cannot be empty"
-  official_source_url_invalid: "Enter a valid HTTPS source repository link"
-  official_license_url_invalid: "Enter a valid HTTPS link to the original license text"
-  official_install_url_invalid: "Enter a valid HTTPS official installation guide link"
-  official_license_invalid: "Enter a valid SPDX expression using only OSI-approved, non-deprecated licenses"
-  official_submission_invalid: "Could not create the submission link; check the catalog address."
+  opensource_variant_missing: "This install method changed. Refresh the catalog and try again."
+  opensource_submission_unavailable: "The catalog is not ready, so software cannot be submitted yet."
+  opensource_name_empty: "Software name cannot be empty"
+  opensource_source_url_invalid: "Enter a valid HTTPS source repository link"
+  opensource_license_url_invalid: "Enter a valid HTTPS link to the original license text"
+  opensource_install_url_invalid: "Enter a valid HTTPS official installation guide link"
+  opensource_license_invalid: "Enter a valid SPDX expression using only OSI-approved, non-deprecated licenses"
+  opensource_submission_invalid: "Could not create the submission link; check the catalog address."
 
 placeholder:
   backend_path: "Leave empty to auto-detect"
   source_name: "e.g. contoso"
-  official_name: "e.g. Deno"
-  official_license: "MIT OR Apache-2.0"
-  official_note: "Homepage, supported platforms, or other notes (optional)"
+  opensource_name: "e.g. Deno"
+  opensource_license: "MIT OR Apache-2.0"
+  opensource_note: "Homepage, supported platforms, or other notes (optional)"
 
 error:
   not_found: "%{backend} not found (make sure the package manager is installed)"
@@ -351,7 +351,7 @@ exitcode:
   no_upgrade_support: "Package does not support upgrade"
   unknown: "Unknown error"
 
-official:
+opensource:
   title: "Open Source Software"
   subtitle: "Discover open-source software with verifiable source and license metadata and a transparent install process"
   search_placeholder: "Search open-source software"
@@ -367,7 +367,7 @@ official:
   group_count: "%{count} apps"
   empty: "No matching software"
   empty_hint: "Try another name, All software, or a different platform."
-  official: "Open Source"
+  opensource: "Open Source"
   details: "Details ›"
   admin_required: "Authorization"
   current_user: "Current user"
@@ -395,9 +395,7 @@ official:
     admin: "Administrator authorization may be required"
     interactive: "Interactive"
     non_interactive: "Non-interactive"
-    command: "Official command to execute"
-    download_url: "Official address"
-    resolved_url: "Confirmed download URL"
+    source_payload: "Install source"
     install: "Confirm download and install"
     install_portable: "Install portable version"
     installer_only: "Open installer"
@@ -405,16 +403,7 @@ official:
     copy: "Copy"
     no_sha: "The catalog does not provide SHA-256, so file integrity cannot be verified after download."
     queue: "Add to install queue"
-    semantic_terminal: "A visible terminal will run this command. Opening the terminal does not mean installation completed."
-    semantic_script: "This official script will run. A successful script exit does not automatically mean the software is installed."
-    semantic_installer: "The official installer will be downloaded and started. Starting it does not mean installation completed."
-    semantic_package: "Only downloads and saves the official package; it will not be installed automatically."
-    semantic_portable: "The portable version will be verified and installed in your user directory. It will not be run automatically."
-    semantic_package_install: "The package will be verified and installed through the system package manager and authorization flow. Completion is reported only after a successful exit."
-    semantic_open_installer: "The official installer or disk image will be verified and opened. You must finish installation there; opening it is not reported as installed."
   resolve:
-    resolving: "Resolving the latest stable release for this platform from official GitHub Releases…"
-    failed_short: "The latest installer could not be identified safely. Retry; no download URL will be guessed."
     retry: "Resolve again"
     not_ready: "Wait for release resolution to succeed first"
     unsupported_host: "This operating system or architecture is unsupported"

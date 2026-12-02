@@ -1,6 +1,6 @@
 //! Provider-neutral release resolution.
 //!
-//! Providers turn an official release source into one immutable artifact. The
+//! Providers turn an opensource release source into one immutable artifact. The
 //! confirmation dialog, queue, downloader and platform installers only consume
 //! that artifact, so adding another provider does not change their trust rules.
 
@@ -8,29 +8,29 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use super::{OfficialArch, OfficialError, OfficialOs, OfficialVariant, validate_file_name};
+use super::{OpenSourceArch, OpenSourceError, OpenSourceOs, OpenSourceVariant, validate_file_name};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct OfficialReleasePackage {
-    pub format: OfficialPackageFormat,
+pub struct OpenSourceReleasePackage {
+    pub format: OpenSourcePackageFormat,
     #[serde(default)]
     pub manager: Option<LinuxPackageManager>,
-    pub assets: BTreeMap<OfficialArch, String>,
+    pub assets: BTreeMap<OpenSourceArch, String>,
     #[serde(default)]
     pub expected_signer: Option<String>,
-    pub install: OfficialInstallConfig,
+    pub install: OpenSourceInstallConfig,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
-pub enum OfficialInstallConfig {
+pub enum OpenSourceInstallConfig {
     Package,
     RunInstaller,
     InstallPackage,
     #[serde(rename_all = "camelCase")]
     Archive {
-        executable_by_arch: BTreeMap<OfficialArch, String>,
+        executable_by_arch: BTreeMap<OpenSourceArch, String>,
         #[serde(default)]
         additional_executables: Vec<String>,
         #[serde(default)]
@@ -47,7 +47,7 @@ pub enum OfficialInstallConfig {
     },
 }
 
-impl<'de> Deserialize<'de> for OfficialInstallConfig {
+impl<'de> Deserialize<'de> for OpenSourceInstallConfig {
     fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
     where
         D: serde::Deserializer<'de>,
@@ -92,7 +92,7 @@ impl<'de> Deserialize<'de> for OfficialInstallConfig {
                         #[derive(Deserialize)]
                         #[serde(rename_all = "camelCase", deny_unknown_fields)]
                         struct Archive {
-                            executable_by_arch: BTreeMap<OfficialArch, String>,
+                            executable_by_arch: BTreeMap<OpenSourceArch, String>,
                             #[serde(default)]
                             additional_executables: Vec<String>,
                             #[serde(default)]
@@ -135,19 +135,19 @@ impl<'de> Deserialize<'de> for OfficialInstallConfig {
     }
 }
 
-impl OfficialInstallConfig {
-    pub const fn action(&self) -> OfficialInstallAction {
+impl OpenSourceInstallConfig {
+    pub const fn action(&self) -> OpenSourceInstallAction {
         match self {
-            Self::Package | Self::InstallPackage => OfficialInstallAction::InstallPackage,
-            Self::RunInstaller => OfficialInstallAction::RunInstaller,
-            Self::Archive { .. } | Self::AppImage { .. } => OfficialInstallAction::InstallPortable,
+            Self::Package | Self::InstallPackage => OpenSourceInstallAction::InstallPackage,
+            Self::RunInstaller => OpenSourceInstallAction::RunInstaller,
+            Self::Archive { .. } | Self::AppImage { .. } => OpenSourceInstallAction::InstallPortable,
         }
     }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum OfficialPackageFormat {
+pub enum OpenSourcePackageFormat {
     Deb,
     Rpm,
     Exe,
@@ -161,7 +161,7 @@ pub enum OfficialPackageFormat {
     AppImage,
 }
 
-impl OfficialPackageFormat {
+impl OpenSourcePackageFormat {
     pub const fn extension(self) -> &'static str {
         match self {
             Self::Deb => "deb",
@@ -177,12 +177,12 @@ impl OfficialPackageFormat {
         }
     }
 
-    pub const fn supports_os(self, os: OfficialOs) -> bool {
+    pub const fn supports_os(self, os: OpenSourceOs) -> bool {
         match self {
             Self::Zip | Self::TarGz | Self::TarZst => true,
-            Self::AppImage | Self::Deb | Self::Rpm => matches!(os, OfficialOs::Linux),
-            Self::Exe | Self::Msi => matches!(os, OfficialOs::Windows),
-            Self::Pkg | Self::Dmg => matches!(os, OfficialOs::Macos),
+            Self::AppImage | Self::Deb | Self::Rpm => matches!(os, OpenSourceOs::Linux),
+            Self::Exe | Self::Msi => matches!(os, OpenSourceOs::Windows),
+            Self::Pkg | Self::Dmg => matches!(os, OpenSourceOs::Macos),
         }
     }
 
@@ -198,7 +198,7 @@ impl OfficialPackageFormat {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OfficialInstallAction {
+pub enum OpenSourceInstallAction {
     InstallPackage,
     RunInstaller,
     OpenInstaller,
@@ -206,24 +206,24 @@ pub enum OfficialInstallAction {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ResolvedOfficialInstall {
+pub struct ResolvedOpenSourceInstall {
     pub variant_id: String,
     pub version: Option<String>,
     pub file_name: String,
     pub resolved_url: String,
     pub size: Option<u64>,
     pub sha256: String,
-    pub format: OfficialPackageFormat,
-    pub install: OfficialInstallConfig,
-    pub install_action: OfficialInstallAction,
+    pub format: OpenSourcePackageFormat,
+    pub install: OpenSourceInstallConfig,
+    pub install_action: OpenSourceInstallAction,
     pub expected_signer: Option<String>,
     pub requires_admin: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum OfficialResolutionState {
+pub enum OpenSourceResolutionState {
     Resolving,
-    Resolved(Box<ResolvedOfficialInstall>),
+    Resolved(Box<ResolvedOpenSourceInstall>),
     Failed(String),
 }
 
@@ -237,15 +237,15 @@ pub enum LinuxPackageManager {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HostContext {
-    pub os: OfficialOs,
-    pub arch: OfficialArch,
+    pub os: OpenSourceOs,
+    pub arch: OpenSourceArch,
     pub linux_package_manager: Option<LinuxPackageManager>,
 }
 
 impl HostContext {
     pub const fn new(
-        os: OfficialOs,
-        arch: OfficialArch,
+        os: OpenSourceOs,
+        arch: OpenSourceArch,
         linux_package_manager: Option<LinuxPackageManager>,
     ) -> Self {
         Self {
@@ -256,24 +256,24 @@ impl HostContext {
     }
 
     pub fn host() -> Option<Self> {
-        let os = OfficialOs::host()?;
-        let arch = OfficialArch::host()?;
-        let linux_package_manager = (os == OfficialOs::Linux)
+        let os = OpenSourceOs::host()?;
+        let arch = OpenSourceArch::host()?;
+        let linux_package_manager = (os == OpenSourceOs::Linux)
             .then(linux_package_manager)
             .flatten();
         Some(Self::new(os, arch, linux_package_manager))
     }
 
-    pub fn supports(self, package: &OfficialReleasePackage) -> bool {
+    pub fn supports(self, package: &OpenSourceReleasePackage) -> bool {
         if !package.format.supports_os(self.os) {
             return false;
         }
         match package.format {
-            OfficialPackageFormat::Deb => {
+            OpenSourcePackageFormat::Deb => {
                 package.manager == Some(LinuxPackageManager::Apt)
                     && self.linux_package_manager == Some(LinuxPackageManager::Apt)
             }
-            OfficialPackageFormat::Rpm => {
+            OpenSourcePackageFormat::Rpm => {
                 package.manager == self.linux_package_manager
                     && matches!(
                         package.manager,
@@ -296,35 +296,35 @@ pub struct NetworkOptions<'a> {
 pub trait ReleaseResolver {
     fn resolve(
         &self,
-        variant: &OfficialVariant,
+        variant: &OpenSourceVariant,
         host: HostContext,
         network: NetworkOptions<'_>,
-    ) -> Result<ResolvedOfficialInstall, OfficialError>;
+    ) -> Result<ResolvedOpenSourceInstall, OpenSourceError>;
 }
 
 pub fn resolve_release(
     repository: &str,
-    packages: &[OfficialReleasePackage],
-    variant: &OfficialVariant,
+    packages: &[OpenSourceReleasePackage],
+    variant: &OpenSourceVariant,
     host: HostContext,
     network: NetworkOptions<'_>,
-) -> Result<ResolvedOfficialInstall, OfficialError> {
+) -> Result<ResolvedOpenSourceInstall, OpenSourceError> {
     super::github::resolve(repository, packages, variant, host, network)
 }
 
 pub fn validate_release(
     repository: &str,
-    packages: &[OfficialReleasePackage],
-    variant: &OfficialVariant,
-) -> Result<(), OfficialError> {
+    packages: &[OpenSourceReleasePackage],
+    variant: &OpenSourceVariant,
+) -> Result<(), OpenSourceError> {
     if !valid_repository(repository) {
-        return Err(OfficialError::Validation(format!(
+        return Err(OpenSourceError::Validation(format!(
             "变体 {} 的 GitHub repository 无效",
             variant.id
         )));
     }
     if packages.is_empty() {
-        return Err(OfficialError::Validation(format!(
+        return Err(OpenSourceError::Validation(format!(
             "变体 {} 没有 release 包候选",
             variant.id
         )));
@@ -332,13 +332,13 @@ pub fn validate_release(
     let mut formats = std::collections::HashSet::new();
     for package in packages {
         if !package.format.supports_os(variant.os) {
-            return Err(OfficialError::Validation(format!(
+            return Err(OpenSourceError::Validation(format!(
                 "变体 {} 的包格式与 OS 不匹配",
                 variant.id
             )));
         }
         if !formats.insert((package.format, package.manager)) {
-            return Err(OfficialError::Validation(format!(
+            return Err(OpenSourceError::Validation(format!(
                 "变体 {} 包含重复包格式和后端",
                 variant.id
             )));
@@ -346,45 +346,45 @@ pub fn validate_release(
         let signer = package.expected_signer.as_deref().unwrap_or_default();
         let windows_installer = matches!(
             package.format,
-            OfficialPackageFormat::Exe | OfficialPackageFormat::Msi
+            OpenSourcePackageFormat::Exe | OpenSourcePackageFormat::Msi
         );
         if windows_installer && signer.trim().is_empty() {
-            return Err(OfficialError::Validation(format!(
+            return Err(OpenSourceError::Validation(format!(
                 "变体 {} 的 Windows 安装包必须声明 expectedSigner",
                 variant.id
             )));
         }
         if !windows_installer && package.expected_signer.is_some() {
-            return Err(OfficialError::Validation(format!(
+            return Err(OpenSourceError::Validation(format!(
                 "变体 {} 的非 Windows 安装包不能声明签名者",
                 variant.id
             )));
         }
         let valid_action = match (&package.install, package.format) {
-            (OfficialInstallConfig::Package, OfficialPackageFormat::Deb) => {
+            (OpenSourceInstallConfig::Package, OpenSourcePackageFormat::Deb) => {
                 package.manager == Some(LinuxPackageManager::Apt)
             }
-            (OfficialInstallConfig::Package, OfficialPackageFormat::Rpm) => matches!(
+            (OpenSourceInstallConfig::Package, OpenSourcePackageFormat::Rpm) => matches!(
                 package.manager,
                 Some(LinuxPackageManager::Dnf | LinuxPackageManager::Zypper)
             ),
-            (OfficialInstallConfig::RunInstaller, OfficialPackageFormat::Exe)
+            (OpenSourceInstallConfig::RunInstaller, OpenSourcePackageFormat::Exe)
             | (
-                OfficialInstallConfig::RunInstaller,
-                OfficialPackageFormat::Pkg | OfficialPackageFormat::Dmg,
+                OpenSourceInstallConfig::RunInstaller,
+                OpenSourcePackageFormat::Pkg | OpenSourcePackageFormat::Dmg,
             ) => true,
-            (OfficialInstallConfig::InstallPackage, OfficialPackageFormat::Msi) => true,
+            (OpenSourceInstallConfig::InstallPackage, OpenSourcePackageFormat::Msi) => true,
             (
-                OfficialInstallConfig::Archive {
+                OpenSourceInstallConfig::Archive {
                     executable_by_arch,
                     additional_executables,
                     strip_components,
                     link_name,
                     desktop_name,
                 },
-                OfficialPackageFormat::Zip
-                | OfficialPackageFormat::TarGz
-                | OfficialPackageFormat::TarZst,
+                OpenSourcePackageFormat::Zip
+                | OpenSourcePackageFormat::TarGz
+                | OpenSourcePackageFormat::TarZst,
             ) => {
                 *strip_components <= 1
                     && executable_by_arch.len() == package.assets.len()
@@ -400,11 +400,11 @@ pub fn validate_release(
                     && valid_desktop_name(desktop_name.as_deref())
             }
             (
-                OfficialInstallConfig::AppImage {
+                OpenSourceInstallConfig::AppImage {
                     link_name,
                     desktop_name,
                 },
-                OfficialPackageFormat::AppImage,
+                OpenSourcePackageFormat::AppImage,
             ) => valid_link_name(link_name) && valid_desktop_name(desktop_name.as_deref()),
             _ => false,
         };
@@ -412,23 +412,23 @@ pub fn validate_release(
             || (package.manager.is_some()
                 && !matches!(
                     package.format,
-                    OfficialPackageFormat::Deb | OfficialPackageFormat::Rpm
+                    OpenSourcePackageFormat::Deb | OpenSourcePackageFormat::Rpm
                 ))
         {
-            return Err(OfficialError::Validation(format!(
+            return Err(OpenSourceError::Validation(format!(
                 "变体 {} 的安装动作、包格式或后端不匹配",
                 variant.id
             )));
         }
         if package.assets.is_empty() {
-            return Err(OfficialError::Validation(format!(
+            return Err(OpenSourceError::Validation(format!(
                 "变体 {} 的包没有资产选择器",
                 variant.id
             )));
         }
         for (arch, pattern) in &package.assets {
             if !variant.architectures.contains(arch) {
-                return Err(OfficialError::Validation(format!(
+                return Err(OpenSourceError::Validation(format!(
                     "变体 {} 的资产架构超出变体声明",
                     variant.id
                 )));
@@ -436,7 +436,7 @@ pub fn validate_release(
             validate_asset_pattern(pattern)?;
             let sample = pattern.replace('*', "asset");
             if !package.format.matches_file(&sample) {
-                return Err(OfficialError::Validation(format!(
+                return Err(OpenSourceError::Validation(format!(
                     "变体 {} 的资产扩展名与包格式不匹配",
                     variant.id
                 )));
@@ -448,7 +448,7 @@ pub fn validate_release(
             .iter()
             .any(|package| package.assets.contains_key(arch))
         {
-            return Err(OfficialError::Validation(format!(
+            return Err(OpenSourceError::Validation(format!(
                 "变体 {} 的 {arch} 没有 release 资产",
                 variant.id
             )));
@@ -496,13 +496,13 @@ pub fn valid_repository(repository: &str) -> bool {
         && segments.next().is_none()
 }
 
-pub fn validate_asset_pattern(pattern: &str) -> Result<(), OfficialError> {
+pub fn validate_asset_pattern(pattern: &str) -> Result<(), OpenSourceError> {
     if pattern.is_empty()
         || pattern.len() > 255
         || pattern.bytes().filter(|byte| *byte == b'*').count() > 8
         || pattern.contains(['/', '\\', '?'])
     {
-        return Err(OfficialError::Validation(format!(
+        return Err(OpenSourceError::Validation(format!(
             "非法 release 资产选择器 {pattern}"
         )));
     }
@@ -597,53 +597,53 @@ mod tests {
     #[test]
     fn archive_formats_and_distro_backends_are_explicit() {
         for (format, file, matches) in [
-            (OfficialPackageFormat::Zip, "App.zip", true),
-            (OfficialPackageFormat::TarGz, "App.tar.gz", true),
-            (OfficialPackageFormat::TarGz, "App.gz", false),
-            (OfficialPackageFormat::TarZst, "App.tar.zst", true),
-            (OfficialPackageFormat::TarZst, "App.zst", false),
+            (OpenSourcePackageFormat::Zip, "App.zip", true),
+            (OpenSourcePackageFormat::TarGz, "App.tar.gz", true),
+            (OpenSourcePackageFormat::TarGz, "App.gz", false),
+            (OpenSourcePackageFormat::TarZst, "App.tar.zst", true),
+            (OpenSourcePackageFormat::TarZst, "App.zst", false),
         ] {
             assert_eq!(format.matches_file(file), matches);
         }
         assert_eq!(
-            OfficialInstallConfig::InstallPackage.action(),
-            OfficialInstallAction::InstallPackage
+            OpenSourceInstallConfig::InstallPackage.action(),
+            OpenSourceInstallAction::InstallPackage
         );
         assert_eq!(
-            OfficialInstallConfig::RunInstaller.action(),
-            OfficialInstallAction::RunInstaller
+            OpenSourceInstallConfig::RunInstaller.action(),
+            OpenSourceInstallAction::RunInstaller
         );
         let apt = HostContext::new(
-            OfficialOs::Linux,
-            OfficialArch::X86_64,
+            OpenSourceOs::Linux,
+            OpenSourceArch::X86_64,
             Some(LinuxPackageManager::Apt),
         );
         let dnf = HostContext::new(
-            OfficialOs::Linux,
-            OfficialArch::X86_64,
+            OpenSourceOs::Linux,
+            OpenSourceArch::X86_64,
             Some(LinuxPackageManager::Dnf),
         );
-        let package = |format, manager| OfficialReleasePackage {
+        let package = |format, manager| OpenSourceReleasePackage {
             format,
             manager,
-            assets: BTreeMap::from([(OfficialArch::X86_64, "app".to_owned())]),
+            assets: BTreeMap::from([(OpenSourceArch::X86_64, "app".to_owned())]),
             expected_signer: None,
-            install: OfficialInstallConfig::Package,
+            install: OpenSourceInstallConfig::Package,
         };
         assert!(apt.supports(&package(
-            OfficialPackageFormat::Deb,
+            OpenSourcePackageFormat::Deb,
             Some(LinuxPackageManager::Apt)
         )));
         assert!(!dnf.supports(&package(
-            OfficialPackageFormat::Deb,
+            OpenSourcePackageFormat::Deb,
             Some(LinuxPackageManager::Apt)
         )));
         assert!(dnf.supports(&package(
-            OfficialPackageFormat::Rpm,
+            OpenSourcePackageFormat::Rpm,
             Some(LinuxPackageManager::Dnf)
         )));
         assert!(!dnf.supports(&package(
-            OfficialPackageFormat::Rpm,
+            OpenSourcePackageFormat::Rpm,
             Some(LinuxPackageManager::Zypper)
         )));
     }

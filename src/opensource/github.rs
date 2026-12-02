@@ -8,10 +8,10 @@ use std::time::Duration;
 use serde::Deserialize;
 
 use super::resolver::{
-    HostContext, NetworkOptions, OfficialReleasePackage, ResolvedOfficialInstall,
+    HostContext, NetworkOptions, OpenSourceReleasePackage, ResolvedOpenSourceInstall,
     asset_pattern_matches,
 };
-use super::{OfficialError, OfficialVariant, validate_file_name};
+use super::{OpenSourceError, OpenSourceVariant, validate_file_name};
 
 const MAX_RELEASE_RESPONSE: u64 = 4 * 1024 * 1024;
 
@@ -34,13 +34,13 @@ struct GithubAsset {
 
 pub(super) fn resolve(
     repository: &str,
-    packages: &[OfficialReleasePackage],
-    variant: &OfficialVariant,
+    packages: &[OpenSourceReleasePackage],
+    variant: &OpenSourceVariant,
     host: HostContext,
     network: NetworkOptions<'_>,
-) -> Result<ResolvedOfficialInstall, OfficialError> {
+) -> Result<ResolvedOpenSourceInstall, OpenSourceError> {
     let endpoint = if network.allow_http {
-        std::env::var("PAKKIT_OFFICIAL_GITHUB_API_URL")
+        std::env::var("PAKKIT_OPENSOURCE_GITHUB_API_URL")
             .ok()
             .filter(|value| !value.trim().is_empty())
             .map(|base| {
@@ -59,7 +59,7 @@ pub(super) fn resolve(
 fn fetch_release(
     endpoint: &str,
     network: NetworkOptions<'_>,
-) -> Result<GithubRelease, OfficialError> {
+) -> Result<GithubRelease, OpenSourceError> {
     let client = super::agent(Duration::from_secs(30), network.proxy, network.allow_http)?;
     let headers = [
         ("Accept", "application/vnd.github+json".to_owned()),
@@ -84,9 +84,9 @@ fn fetch_release(
         .map(|(name, value)| (*name, value.as_str()))
         .collect::<Vec<_>>();
     let response = super::get_following(&client, endpoint, &headers, network.allow_http)
-        .map_err(OfficialError::ResolveRequest)?;
+        .map_err(OpenSourceError::ResolveRequest)?;
     if !response.status().is_success() {
-        return Err(OfficialError::ResolveRequest(format!(
+        return Err(OpenSourceError::ResolveRequest(format!(
             "GitHub API 返回 {}",
             response.status()
         )));
@@ -94,17 +94,17 @@ fn fetch_release(
     let mut body = response.into_body();
     let mut reader = body.with_config().limit(MAX_RELEASE_RESPONSE).reader();
     serde_json::from_reader(&mut reader)
-        .map_err(|error| OfficialError::Resolve(format!("GitHub release 响应无效: {error}")))
+        .map_err(|error| OpenSourceError::Resolve(format!("GitHub release 响应无效: {error}")))
 }
 
 fn resolve_endpoint(
     repository: &str,
-    packages: &[OfficialReleasePackage],
-    variant: &OfficialVariant,
+    packages: &[OpenSourceReleasePackage],
+    variant: &OpenSourceVariant,
     host: HostContext,
     network: NetworkOptions<'_>,
     endpoint: &str,
-) -> Result<ResolvedOfficialInstall, OfficialError> {
+) -> Result<ResolvedOpenSourceInstall, OpenSourceError> {
     let release = fetch_release(endpoint, network)?;
     select_asset_with_options(
         repository,
@@ -119,11 +119,11 @@ fn resolve_endpoint(
 #[cfg(test)]
 pub fn verify_release_hosts(
     repository: &str,
-    packages: &[OfficialReleasePackage],
-    variant: &OfficialVariant,
+    packages: &[OpenSourceReleasePackage],
+    variant: &OpenSourceVariant,
     hosts: &[HostContext],
     network: NetworkOptions<'_>,
-) -> Result<Vec<ResolvedOfficialInstall>, OfficialError> {
+) -> Result<Vec<ResolvedOpenSourceInstall>, OpenSourceError> {
     let endpoint = format!("https://api.github.com/repos/{repository}/releases/latest");
     let release = fetch_release(&endpoint, network)?;
     hosts
@@ -136,29 +136,29 @@ pub fn verify_release_hosts(
 
 fn select_asset_with_options(
     repository: &str,
-    packages: &[OfficialReleasePackage],
-    variant: &OfficialVariant,
+    packages: &[OpenSourceReleasePackage],
+    variant: &OpenSourceVariant,
     host: HostContext,
     release: GithubRelease,
     development: bool,
-) -> Result<ResolvedOfficialInstall, OfficialError> {
+) -> Result<ResolvedOpenSourceInstall, OpenSourceError> {
     if repository.trim().is_empty() {
-        return Err(OfficialError::Resolve("GitHub 仓库为空".to_owned()));
+        return Err(OpenSourceError::Resolve("GitHub 仓库为空".to_owned()));
     }
     if host.os != variant.os || !variant.architectures.contains(&host.arch) {
-        return Err(OfficialError::Resolve(
+        return Err(OpenSourceError::Resolve(
             "当前系统与目录变体不匹配".to_owned(),
         ));
     }
     if release.draft || release.prerelease || !valid_tag(&release.tag_name) {
-        return Err(OfficialError::Resolve(
+        return Err(OpenSourceError::Resolve(
             "GitHub 返回的版本不是可用的稳定版".to_owned(),
         ));
     }
     let package = packages
         .iter()
         .find(|package| host.supports(package) && package.assets.contains_key(&host.arch))
-        .ok_or_else(|| OfficialError::Resolve("当前系统没有受支持的安装包格式".to_owned()))?;
+        .ok_or_else(|| OpenSourceError::Resolve("当前系统没有受支持的安装包格式".to_owned()))?;
     let pattern = &package.assets[&host.arch];
     let mut matches = release
         .assets
@@ -166,24 +166,24 @@ fn select_asset_with_options(
         .filter(|asset| asset_pattern_matches(pattern, &asset.name));
     let asset = matches
         .next()
-        .ok_or_else(|| OfficialError::Resolve(format!("没有资产匹配 {pattern}")))?;
+        .ok_or_else(|| OpenSourceError::Resolve(format!("没有资产匹配 {pattern}")))?;
     if matches.next().is_some() {
-        return Err(OfficialError::Resolve(format!(
+        return Err(OpenSourceError::Resolve(format!(
             "多个资产匹配 {pattern}，已停止以避免选错安装包"
         )));
     }
     if asset.state != "uploaded" {
-        return Err(OfficialError::Resolve("GitHub 资产尚未上传完成".to_owned()));
+        return Err(OpenSourceError::Resolve("GitHub 资产尚未上传完成".to_owned()));
     }
     validate_file_name(&asset.name)?;
     if !package.format.matches_file(&asset.name) {
-        return Err(OfficialError::Resolve(
+        return Err(OpenSourceError::Resolve(
             "资产扩展名与安装格式不符".to_owned(),
         ));
     }
     validate_asset_url(repository, &release.tag_name, asset, development)?;
     let sha256 = parse_digest(asset.digest.as_deref())?;
-    Ok(ResolvedOfficialInstall {
+    Ok(ResolvedOpenSourceInstall {
         variant_id: variant.id.clone(),
         version: Some(release.tag_name),
         file_name: asset.name.clone(),
@@ -195,7 +195,7 @@ fn select_asset_with_options(
         install_action: package.install.action(),
         expected_signer: package.expected_signer.clone(),
         requires_admin: package.install.action()
-            == super::resolver::OfficialInstallAction::InstallPackage
+            == super::resolver::OpenSourceInstallAction::InstallPackage
             || variant.requires_admin,
     })
 }
@@ -212,14 +212,14 @@ fn validate_asset_url(
     tag: &str,
     asset: &GithubAsset,
     development: bool,
-) -> Result<(), OfficialError> {
+) -> Result<(), OpenSourceError> {
     let actual = url::Url::parse(&asset.browser_download_url)
-        .map_err(|error| OfficialError::Resolve(format!("资产 URL 无效: {error}")))?;
+        .map_err(|error| OpenSourceError::Resolve(format!("资产 URL 无效: {error}")))?;
     let expected = url::Url::parse(&format!(
         "https://github.com/{repository}/releases/download/{tag}/{}",
         asset.name
     ))
-    .map_err(|error| OfficialError::Resolve(format!("资产 URL 无效: {error}")))?;
+    .map_err(|error| OpenSourceError::Resolve(format!("资产 URL 无效: {error}")))?;
     let development_loopback = development
         && actual.scheme() == "http"
         && actual.host_str().is_some_and(|host| {
@@ -229,19 +229,19 @@ fn validate_asset_url(
                     .is_ok_and(|ip| ip.is_loopback())
         });
     if actual != expected && !development_loopback {
-        return Err(OfficialError::Resolve(
+        return Err(OpenSourceError::Resolve(
             "资产 URL 不属于所选仓库和版本".to_owned(),
         ));
     }
     Ok(())
 }
 
-fn parse_digest(digest: Option<&str>) -> Result<String, OfficialError> {
+fn parse_digest(digest: Option<&str>) -> Result<String, OpenSourceError> {
     let value = digest
         .and_then(|value| value.strip_prefix("sha256:"))
-        .ok_or_else(|| OfficialError::Resolve("GitHub 未提供 SHA-256 digest".to_owned()))?;
+        .ok_or_else(|| OpenSourceError::Resolve("GitHub 未提供 SHA-256 digest".to_owned()))?;
     if value.len() != 64 || !value.bytes().all(|byte| byte.is_ascii_hexdigit()) {
-        return Err(OfficialError::Resolve(
+        return Err(OpenSourceError::Resolve(
             "GitHub SHA-256 digest 格式无效".to_owned(),
         ));
     }
@@ -256,41 +256,41 @@ mod tests {
     use super::*;
     fn select_asset(
         repository: &str,
-        packages: &[OfficialReleasePackage],
-        variant: &OfficialVariant,
+        packages: &[OpenSourceReleasePackage],
+        variant: &OpenSourceVariant,
         host: HostContext,
         release: GithubRelease,
-    ) -> Result<ResolvedOfficialInstall, OfficialError> {
+    ) -> Result<ResolvedOpenSourceInstall, OpenSourceError> {
         select_asset_with_options(repository, packages, variant, host, release, false)
     }
 
-    use crate::official::resolver::{
-        OfficialInstallAction, OfficialInstallConfig, OfficialPackageFormat, OfficialReleasePackage,
+    use crate::opensource::resolver::{
+        OpenSourceInstallAction, OpenSourceInstallConfig, OpenSourcePackageFormat, OpenSourceReleasePackage,
     };
-    use crate::official::{OfficialArch, OfficialMethod, OfficialOs};
+    use crate::opensource::{OpenSourceArch, OpenSourceMethod, OpenSourceOs};
 
-    fn fixture() -> (OfficialVariant, Vec<OfficialReleasePackage>, GithubRelease) {
-        let packages = vec![OfficialReleasePackage {
-            format: OfficialPackageFormat::Deb,
+    fn fixture() -> (OpenSourceVariant, Vec<OpenSourceReleasePackage>, GithubRelease) {
+        let packages = vec![OpenSourceReleasePackage {
+            format: OpenSourcePackageFormat::Deb,
             manager: Some(super::super::resolver::LinuxPackageManager::Apt),
             assets: BTreeMap::from([
-                (OfficialArch::X86_64, "OpenIDEA-*-amd64.deb".to_owned()),
-                (OfficialArch::Aarch64, "OpenIDEA-*-arm64.deb".to_owned()),
+                (OpenSourceArch::X86_64, "OpenIDEA-*-amd64.deb".to_owned()),
+                (OpenSourceArch::Aarch64, "OpenIDEA-*-arm64.deb".to_owned()),
             ]),
             expected_signer: None,
-            install: OfficialInstallConfig::Package,
+            install: OpenSourceInstallConfig::Package,
         }];
-        let variant = OfficialVariant {
+        let variant = OpenSourceVariant {
             id: "openidea-linux".to_owned(),
-            os: OfficialOs::Linux,
-            architectures: vec![OfficialArch::X86_64, OfficialArch::Aarch64],
-            method: OfficialMethod::GithubRelease {
+            os: OpenSourceOs::Linux,
+            architectures: vec![OpenSourceArch::X86_64, OpenSourceArch::Aarch64],
+            method: OpenSourceMethod::GithubRelease {
                 repository: "owner/repo".to_owned(),
                 packages: packages.clone(),
             },
             requires_admin: true,
             interactive: false,
-            note: crate::official::LocalizedText {
+            note: crate::opensource::LocalizedText {
                 zh_cn: String::new(),
                 zh_tw: String::new(),
                 en: String::new(),
@@ -317,8 +317,8 @@ mod tests {
 
     fn host() -> HostContext {
         HostContext::new(
-            OfficialOs::Linux,
-            OfficialArch::X86_64,
+            OpenSourceOs::Linux,
+            OpenSourceArch::X86_64,
             Some(super::super::resolver::LinuxPackageManager::Apt),
         )
     }
@@ -333,13 +333,13 @@ mod tests {
         assert_eq!(resolved.sha256, "a".repeat(64));
         assert_eq!(
             resolved.install_action,
-            OfficialInstallAction::InstallPackage
+            OpenSourceInstallAction::InstallPackage
         );
         assert!(resolved.requires_admin);
     }
 
     #[test]
-    fn ambiguity_prerelease_and_unofficial_urls_fail_closed() {
+    fn ambiguity_prerelease_and_unopensource_urls_fail_closed() {
         let (variant, source, mut release) = fixture();
         let duplicate = release.assets[0].browser_download_url.clone();
         release.assets.push(GithubAsset {
