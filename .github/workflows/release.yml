@@ -135,6 +135,9 @@ jobs:
         with:
           tool: cargo-deb,cargo-generate-rpm
 
+      - name: Prepare dist directory
+        run: mkdir -p dist
+
       - name: Package deb
         run: |
           set -euo pipefail
@@ -145,8 +148,12 @@ jobs:
       - name: Package rpm
         run: |
           set -euo pipefail
-          cargo generate-rpm
           ver="${{ needs.version.outputs.version }}"
+          # RPM's Version field forbids '-'; map the SemVer prerelease
+          # separator to '~' so 0.1.0-rc.1 sorts below the final 0.1.0.
+          # Asset filenames below keep the raw SemVer version.
+          pkgver="${ver//-/\~}"
+          cargo generate-rpm --set-metadata "version=\"$pkgver\""
           cp target/generate-rpm/pakkit-*.rpm "dist/pakkit-${ver}-linux-${{ matrix.arch }}.rpm"
 
       - name: Package AppImage
