@@ -176,7 +176,6 @@ jobs:
             --executable target/release/pakkit \
             --desktop-file packaging/pakkit.desktop \
             --icon-file pakkit.png \
-            --plugin appimage \
             --output appimage
           cp Pakkit-*-"${A}".AppImage "dist/pakkit-${ver}-linux-${{ matrix.arch }}.AppImage"
 
