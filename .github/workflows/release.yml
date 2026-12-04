@@ -217,6 +217,28 @@ jobs:
           fi
           cat notes.md
 
+      # Re-publishing a moved tag can leave an empty/broken release behind if a
+      # previous upload failed mid-flight. Delete any release already bound to
+      # this tag so action-gh-release recreates a clean one deterministically.
+      # 404 simply means there is nothing to clean up (first publish).
+      - name: Remove stale release for tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          api="${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/releases/tags/${GITHUB_REF_NAME}"
+          code=$(curl -sS -o /tmp/rel.json -w "%{http_code}" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" "$api" || true)
+          if [ "$code" = "200" ]; then
+            id=$(jq -r '.id' /tmp/rel.json)
+            echo "Deleting pre-existing release id=$id for ${GITHUB_REF_NAME}"
+            curl -sS -X DELETE -H "Authorization: Bearer $GH_TOKEN" \
+              "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/releases/$id"
+          else
+            echo "No existing release for ${GITHUB_REF_NAME} (http $code); nothing to delete."
+          fi
+
       - uses: softprops/action-gh-release@v2
         with:
           files: dist/*
