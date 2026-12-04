@@ -5,79 +5,37 @@
 
 ## [0.1.0-rc.1] - 2026-12-03
 
-### 变更
-- 统一真实桌面界面的四档字体、0.5px 必要边线与克制的表面层级；重排首页、搜索、官网直装和设置的信息结构，移除装饰光斑、重复说明及中点分隔。
-- 图标按钮补齐可访问名称；状态栏显示真实系统架构；官网目录加载改用骨架卡片；五语言文案保持一致。
-- 队列按等待、运行、完成、失败状态显示真实进度；减少动画开关接入框架平台偏好并控制运行态动画。
-- 修复首页统计卡底色、首页操作按钮高度、最近更新列表名称垂直对齐，以及官网搜索框、筛选下拉框、刷新目录和提交软件按钮的高度对齐。
+### Changed
+- Unified the real desktop UI around a four-tier type scale, 0.5px purposeful borders and restrained surface hierarchy; reorganized the information architecture of Home, Search, Open-Source Software and Settings, removing decorative glows, redundant explanations and middot separators.
+- Added accessible names to icon buttons; the status bar now shows the real system architecture; catalog loading uses skeleton cards; copy stays consistent across all five languages.
+- The queue shows real progress per state (waiting, running, completed, failed); the reduce-animation toggle is wired to the framework's platform preference and governs running-state animation.
+- Fixed the Home stat-card background, Home action-button height, vertical name alignment in the recently-updated list, and the height alignment of the catalog search box, filter dropdown, refresh-catalog and submit-software buttons.
 
-- 官网直装目录改为 `catalog/index.json` 与按分类拆分的 JSON 文件。客户端下载完整索引和全部分类后统一校验、一次性更新界面；任何文件缺失或非法都会拒绝整份目录，不回退到旧的单文件 `catalog.json`。`PAKKIT_OFFICIAL_CATALOG_URL` 和 `PAKKIT_OFFICIAL_CATALOG_PATH` 现在指向索引文件。
+- The open-source catalog is now served from `catalog/index.json` plus per-category JSON files. The client downloads the full index and every category, validates them together and updates the UI in one pass; any missing or invalid file rejects the entire catalog and never falls back to the legacy single-file `catalog.json`. `PAKKIT_OFFICIAL_CATALOG_URL` and `PAKKIT_OFFICIAL_CATALOG_PATH` now point at the index file.
 
-- 「官网直装」改为「开源软件」。目录升级为 `schemaVersion: 2`，每款软件必须提供源码仓库、当前 OSI 批准的 SPDX 许可证表达式及许可证原文链接；详情与提交弹窗展示并收集完整开源证明。缺失元数据、非法或弃用 SPDX、`LicenseRef` 与非 OSI 许可证均拒绝整份目录，schema 1 不再兼容。
-- 远程目录仅保留经许可证原文核验的开源软件；`official-install` 分支推送与拉取请求也会使用客户端解析器执行完整目录校验。
+- Renamed "Official Install" to "Open-Source Software". The catalog is upgraded to `schemaVersion: 2`: every entry must provide a source repository, a currently OSI-approved SPDX license expression and a link to the full license text; the detail and submit dialogs present and collect the complete open-source provenance. Missing metadata, invalid or deprecated SPDX ids, `LicenseRef` and non-OSI licenses all reject the whole catalog, and schema 1 is no longer accepted.
+- The remote catalog only keeps software whose license has been verified against its full license text; pushes and pull requests on the `official-install` branch also run the full catalog validation through the client parser.
 
-### 新增
+### Added
 
-- 归档安装支持通过 `additionalExecutables` 显式声明必需的辅助可执行文件；只给声明的普通文件入口添加执行权限，复用已有版本时也校验并修复这些入口。
+- Archive installs can declare required helper executables explicitly via `additionalExecutables`; the executable bit is applied only to the declared regular-file entries, and reusing an existing version also validates and repairs those entries.
 
-- 新增 dnf 后端（Fedora/RHEL，兼容 dnf5）：只读查询直跑 `dnf`，变更
-  操作优先走 PackageKit D-Bus 通道、不可用时回退 `pkexec dnf …`；
-  `check-update` 的退出码 100（有待更新包）按良性处理；源管理不开放
-  （`/etc/yum.repos.d` 为 root 所有）。
-- 新增 Zypper 后端（openSUSE）：所有调用携带 `--non-interactive`；变更
-  操作走 PackageKit（zypp 后端）并回退 `pkexec zypper …`；zypper 的
-  信息类退出码 102/103（需重启系统/会话）按成功处理。
-- 新增 apk 后端（Alpine）：只读查询直跑 `apk`，变更经 `pkexec apk …`
-  （Alpine 通常无 PackageKit/polkit，此时 spawn 失败会显示在队列错误
-  详情中）；源管理不开放（`/etc/apk/repositories` 为 root 所有）。
-- 新增 Homebrew 后端（macOS 与 Linux/linuxbrew，首个 macOS 平台后端）：
-  brew 拒绝 root，全程不提权；cask（图形应用）以 id 前缀 `cask/` 与
-  formula 区分并贯穿搜索/安装/升级全流程；源管理对应 taps
-  （`brew tap`/`untap`）；可执行文件除 `PATH` 外还探测
-  `/opt/homebrew`、`/usr/local` 与 linuxbrew 固定前缀。
-- 新增 Scoop 后端（Windows，设置中可与 winget/Chocolatey 切换）：scoop
-  免管理员全程不提权；`全部更新` 合并为一次 `scoop update *`；源管理
-  对应 buckets（`scoop bucket add/rm`）；可执行文件解析 `scoop.exe`
-  shim（`PATH` 或 `%USERPROFILE%\scoop\shims`）。
-- 发布流水线扩展为多平台：Windows / Linux × x86_64 / arm64 四组合原生构建
-  （Linux arm64 使用 GitHub 原生 ARM runner），产物新增 Linux `.deb` /
-  `.rpm` / `.AppImage` 与 Windows `.msi` 安装包（MSI 仅 x86_64——
-  cargo-wix 捆绑的 WiX 3.x 无法生成 arm64 安装包），并统一附带
-  `pakkit-<版本>-checksums.txt` 校验和文件；release.yml 支持
-  `workflow_dispatch` 手动 dry-run（跳过发布）。
-- CI 新增 cargo-deny 检查：依赖许可证白名单、安全公告与 yanked 包审计。
-- 新增 pacman 后端（检测到 yay 时附带 AUR 支持）：只读查询直跑
-  `pacman`，变更操作与 apt 一样优先走 PackageKit D-Bus 通道、不可用时
-  回退 `pkexec pacman …`；搜索在有 yay 时追加 AUR 结果（id 前缀
-  `aur/`），AUR 安装/升级经 `--from-aur` 标记改道直跑
-  `yay -S --noconfirm`——yay 须以普通用户身份构建并自行调 sudo，不能
-  套 pkexec；本应用以空 stdin 运行子进程，交互式 sudo 会失败，故 AUR
-  安装需要免密 sudo，失败原因显示在队列的错误详情里。已安装列表用
-  `pacman -Qmq` 标记 AUR 包，卸载统一走 `pacman -R`。
-- 新增 snap 后端：snapd 自行弹 polkit 授权（同 flatpak，无需 pkexec）；
-  Snap Store 是唯一来源，不开放源管理；`全部更新` 合并为一次
-  `snap refresh` 事务。
-- 新增 Chocolatey 后端（Windows，设置中可与 winget 切换）：面向 choco
-  v2 的 `--limit-output` 管道输出（`name|version`）解析；`全部更新`
-  合并为一次 `choco upgrade all` 事务，被固定（pinned）的包不列入
-  更新；源管理支持添加/删除（`choco source …`），禁用的源显示为
-  未验证；可执行文件除 `PATH` 外还回退到 `%ChocolateyInstall%\bin`。
-- apt 后端的安装/升级/卸载/刷新改走 PackageKit D-Bus 通道：
-  其 polkit 授权（`auth_admin_keep`）缓存约 5 分钟，一批队列任务最多弹
-  一次密码框，替代此前每个任务一次 pkexec 弹窗；PackageKit 不可用时
-  自动回退 pkexec。授权弹窗被取消/拒绝时以退出码 126/127 报告并给出
-  本地化说明。
-- 七个视图：发现、分类、全部包、已安装、更新、源管理、设置。
-- 队列抽屉：安装/升级串行执行，可配置并发（1–3），逐项显示命令行与进度。
-- 对话框：软件包详情、高级筛选、添加源、编辑源、卸载确认、删除源确认、导出清单。
-- 软件包详情改用 `winget show --id --exact` 的数据：打开详情时后台抓取并缓存，
-  展示多行描述、发布说明、标签、发布者/许可/主页/安装类型/发布日期等字段；
-  解析器支持 `Description:`、`Release Notes:` 多行缩进段及 Installer 段的
-  SHA256、离线分发等字段，并从 `Found 名称 [Id]` 行提取名称。
-- 深色/浅色/跟随系统三档主题，5 个强调色。
-- winget 退出码→ 中文说明映射，良性码按成功处理。
-- 多语言界面：简体中文、繁体中文、English、日本語、한국어，
-  词条编译期内置（rust-i18n），设置页切换立即生效；
-  首次启动按操作系统语言选择，设置持久化到 `settings.json`。
-- 设置持久化：主题、强调色、语言及全部设置项写入
-  `配置目录/wingetgui/settings.json`，下次启动自动恢复。
+- dnf backend (Fedora/RHEL, dnf5 compatible): read-only queries run `dnf` directly; mutating operations prefer the PackageKit D-Bus channel and fall back to `pkexec dnf …`; the `check-update` exit code 100 (updates available) is treated as benign; repository management is not exposed (`/etc/yum.repos.d` is root-owned).
+- Zypper backend (openSUSE): every call passes `--non-interactive`; mutations go through PackageKit (the zypp backend) with a `pkexec zypper …` fallback; zypper's informational exit codes 102/103 (reboot/restart required) are treated as success.
+- apk backend (Alpine): read-only queries run `apk` directly; mutations go through `pkexec apk …` (Alpine usually has no PackageKit/polkit, in which case the spawn failure is surfaced in the queue error details); repository management is not exposed (`/etc/apk/repositories` is root-owned).
+- Homebrew backend (macOS and Linux/linuxbrew; the first macOS backend): brew refuses root, so it never elevates privileges; casks (GUI apps) are distinguished from formulae by the `cask/` id prefix throughout search/install/upgrade; repository management maps to taps (`brew tap`/`untap`); besides `PATH`, executables are also probed under the fixed prefixes `/opt/homebrew`, `/usr/local` and linuxbrew.
+- Scoop backend (Windows, switchable with winget/Chocolatey in Settings): scoop runs fully without administrator privileges and never elevates; "Update All" is coalesced into a single `scoop update *`; repository management maps to buckets (`scoop bucket add/rm`); the executable resolves the `scoop.exe` shim (`PATH` or `%USERPROFILE%\scoop\shims`).
+- The release pipeline is now multi-platform: native builds for the four Windows/Linux × x86_64/arm64 combinations (Linux arm64 uses a GitHub native ARM runner), adding Linux `.deb` / `.rpm` / `.AppImage` and Windows `.msi` packages (the MSI is x86_64-only because the WiX 3.x bundled by cargo-wix cannot emit arm64 installers), plus a unified `pakkit-<version>-checksums.txt`; release.yml supports a `workflow_dispatch` manual dry-run that skips publishing.
+- CI gains a cargo-deny check: dependency license allowlist, security advisories and yanked-crate auditing.
+- pacman backend (with AUR support when yay is detected): read-only queries run `pacman` directly; like apt, mutations prefer the PackageKit D-Bus channel and fall back to `pkexec pacman …`; search appends AUR results (id prefix `aur/`) when yay is present, and AUR install/upgrade are rerouted via the `--from-aur` flag to a direct `yay -S --noconfirm` — yay must build as a normal user and invokes sudo itself, so it cannot be wrapped in pkexec; the app runs subprocesses with an empty stdin, so interactive sudo fails and AUR installs therefore require passwordless sudo, with the failure reason shown in the queue error details. Installed lists mark AUR packages via `pacman -Qmq`, and uninstalls uniformly use `pacman -R`.
+- snap backend: snapd raises its own polkit authorization (like flatpak; no pkexec needed); the Snap Store is the only source and repository management is not exposed; "Update All" is coalesced into a single `snap refresh` transaction.
+- Chocolatey backend (Windows, switchable with winget in Settings): parses choco v2 `--limit-output` piped output (`name|version`); "Update All" is coalesced into a single `choco upgrade all` transaction, with pinned packages excluded from updates; repository management supports add/remove (`choco source …`) and disabled sources show as unverified; besides `PATH`, executables fall back to `%ChocolateyInstall%\bin`.
+- The apt backend's install/upgrade/uninstall/refresh now go through the PackageKit D-Bus channel: its polkit authorization (`auth_admin_keep`) is cached for about 5 minutes, so a queue batch prompts for the password at most once instead of one pkexec prompt per task; it falls back to pkexec when PackageKit is unavailable. A canceled or rejected authorization is reported with exit code 126/127 and a localized explanation.
+- Seven views: Discover, Categories, All Packages, Installed, Updates, Source Management and Settings.
+- Queue drawer: serial install/upgrade execution with configurable concurrency (1–3), showing the command line and progress per item.
+- Dialogs: package details, advanced filters, add source, edit source, uninstall confirmation, delete-source confirmation and export manifest.
+- Package details now use `winget show --id --exact` data: fetched in the background and cached when the dialog opens, presenting multi-line description, release notes, tags and publisher/license/homepage/installer-type/release-date fields; the parser handles multi-line indented `Description:` and `Release Notes:` sections plus SHA256 and offline-distribution fields in the Installer section, and extracts the name from the `Found name [Id]` line.
+- Three theme modes (dark, light, follow system) and five accent colors.
+- winget exit-code to localized-message mapping, with benign codes treated as success.
+- Multilingual UI: Simplified Chinese, Traditional Chinese, English, Japanese and Korean, with entries compiled in (rust-i18n); switching in Settings takes effect immediately; the first launch picks the OS language and the choice is persisted to `settings.json`.
+- Settings persistence: theme, accent color, language and all settings are written to `<config dir>/wingetgui/settings.json` and restored on the next launch.
