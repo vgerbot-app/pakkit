@@ -2870,6 +2870,87 @@
           }
         }
       ]
+    },
+    {
+      "id": "sculta",
+      "name": "Sculta",
+      "publisher": "wrong-nebula",
+      "category": "dev",
+      "summary": {
+        "zh-CN": "面向 AI 代理的纯 Rust 无头 3D 建模引擎，提供 CLI、MCP 服务器与 WASM 库，支持 GLB/STEP/STL 导出与离线渲染。",
+        "zh-TW": "面向 AI 代理的純 Rust 無頭 3D 建模引擎，提供 CLI、MCP 伺服器與 WASM 函式庫，支援 GLB/STEP/STL 匯出與離線渲染。",
+        "en": "A pure-Rust headless 3D modeling engine for AI agents with a CLI, MCP server and WASM library, exporting GLB/STEP/STL with offline rendering.",
+        "ja": "AI エージェント向けのピュア Rust 製ヘッドレス 3D モデリングエンジン。CLI、MCP サーバー、WASM ライブラリを備え、GLB/STEP/STL 出力とオフラインレンダリングに対応します。",
+        "ko": "AI 에이전트를 위한 순수 Rust 헤드리스 3D 모델링 엔진. CLI, MCP 서버, WASM 라이브러리를 제공하며 GLB/STEP/STL 내보내기와 오프라인 렌더링을 지원합니다."
+      },
+      "homepage": "https://github.com/wrong-nebula/sculta",
+      "mark": "Sc",
+      "accent": "#8b5cf6",
+      "sourceRepository": "https://github.com/wrong-nebula/sculta",
+      "license": "GPL-3.0-or-later",
+      "licenseUrl": "https://raw.githubusercontent.com/wrong-nebula/sculta/main/LICENSE",
+      "variants": [
+        {
+          "id": "sculta-linux",
+          "os": "linux",
+          "architectures": [
+            "x86_64",
+            "aarch64"
+          ],
+          "requiresAdmin": false,
+          "interactive": false,
+          "note": {
+            "zh-CN": "通过 npm 安装 sculta-3d（须预先安装 Node.js 18 或更高版本与 npm）；该包是零运行时依赖的 WebAssembly 引擎，提供 sculta 与 sculta-mcp 命令，与架构无关，无需管理员权限。npm 全局 bin 目录须已在用户 PATH 中；安装不注册或启动服务，MCP 服务器需在 MCP 客户端中手动配置，所有建模与渲染均在本地离线完成。",
+            "zh-TW": "透過 npm 安裝 sculta-3d（須預先安裝 Node.js 18 以上版本與 npm）；此套件為零執行階段相依性的 WebAssembly 引擎，提供 sculta 與 sculta-mcp 指令，與架構無關，無需管理員權限。npm 全域 bin 目錄須已位於使用者 PATH；安裝不會註冊或啟動服務，MCP 伺服器需在 MCP 用戶端手動設定，所有建模與渲染皆在本機離線完成。",
+            "en": "Installs sculta-3d with npm (Node.js 18+ and npm must be installed first). The package is a zero-runtime-dependency WebAssembly engine providing the sculta and sculta-mcp commands; it is architecture-independent and needs no administrator access. The npm global bin directory must already be on the user PATH. Installation registers or starts no service; the MCP server must be configured manually in an MCP client, and all modeling and rendering run locally offline.",
+            "ja": "npm で sculta-3d をインストールします（Node.js 18 以上と npm の事前インストールが必要）。このパッケージは実行時依存ゼロの WebAssembly エンジンで、sculta と sculta-mcp コマンドを提供し、アーキテクチャに依存せず、管理者権限は不要です。npm のグローバル bin ディレクトリがユーザー PATH に含まれている必要があります。インストールでサービスの登録や起動は行われず、MCP サーバーは MCP クライアントで手動設定する必要があり、モデリングとレンダリングはすべてローカルでオフライン実行されます。",
+            "ko": "npm으로 sculta-3d를 설치합니다(Node.js 18 이상과 npm이 미리 설치되어 있어야 함). 이 패키지는 런타임 종속성이 없는 WebAssembly 엔진으로 sculta 및 sculta-mcp 명령을 제공하며 아키텍처와 무관하고 관리자 권한이 필요 없습니다. npm 전역 bin 디렉터리가 사용자 PATH에 이미 포함되어 있어야 합니다. 설치 시 서비스를 등록하거나 시작하지 않으며, MCP 서버는 MCP 클라이언트에서 수동으로 구성해야 하고 모든 모델링과 렌더링은 로컬에서 오프라인으로 실행됩니다."
+          },
+          "sourceUrl": "https://github.com/wrong-nebula/sculta#npm-package-sculta-3d",
+          "method": {
+            "type": "package_manager",
+            "manager": "npm",
+            "packageId": "sculta-3d"
+          },
+          "detection": {
+            "type": "command",
+            "program": "sculta",
+            "args": [
+              "--version"
+            ]
+          }
+        },
+        {
+          "id": "sculta-windows",
+          "os": "windows",
+          "architectures": [
+            "x86_64",
+            "aarch64"
+          ],
+          "requiresAdmin": false,
+          "interactive": false,
+          "note": {
+            "zh-CN": "通过 npm 安装 sculta-3d（须预先安装 Node.js 18 或更高版本与 npm）；该包是零运行时依赖的 WebAssembly 引擎，提供 sculta 与 sculta-mcp 命令，与架构无关，无需管理员权限。npm 全局 bin 目录须已在用户 PATH 中；安装不注册或启动服务，MCP 服务器需在 MCP 客户端中手动配置，所有建模与渲染均在本地离线完成。",
+            "zh-TW": "透過 npm 安裝 sculta-3d（須預先安裝 Node.js 18 以上版本與 npm）；此套件為零執行階段相依性的 WebAssembly 引擎，提供 sculta 與 sculta-mcp 指令，與架構無關，無需管理員權限。npm 全域 bin 目錄須已位於使用者 PATH；安裝不會註冊或啟動服務，MCP 伺服器需在 MCP 用戶端手動設定，所有建模與渲染皆在本機離線完成。",
+            "en": "Installs sculta-3d with npm (Node.js 18+ and npm must be installed first). The package is a zero-runtime-dependency WebAssembly engine providing the sculta and sculta-mcp commands; it is architecture-independent and needs no administrator access. The npm global bin directory must already be on the user PATH. Installation registers or starts no service; the MCP server must be configured manually in an MCP client, and all modeling and rendering run locally offline.",
+            "ja": "npm で sculta-3d をインストールします（Node.js 18 以上と npm の事前インストールが必要）。このパッケージは実行時依存ゼロの WebAssembly エンジンで、sculta と sculta-mcp コマンドを提供し、アーキテクチャに依存せず、管理者権限は不要です。npm のグローバル bin ディレクトリがユーザー PATH に含まれている必要があります。インストールでサービスの登録や起動は行われず、MCP サーバーは MCP クライアントで手動設定する必要があり、モデリングとレンダリングはすべてローカルでオフライン実行されます。",
+            "ko": "npm으로 sculta-3d를 설치합니다(Node.js 18 이상과 npm이 미리 설치되어 있어야 함). 이 패키지는 런타임 종속성이 없는 WebAssembly 엔진으로 sculta 및 sculta-mcp 명령을 제공하며 아키텍처와 무관하고 관리자 권한이 필요 없습니다. npm 전역 bin 디렉터리가 사용자 PATH에 이미 포함되어 있어야 합니다. 설치 시 서비스를 등록하거나 시작하지 않으며, MCP 서버는 MCP 클라이언트에서 수동으로 구성해야 하고 모든 모델링과 렌더링은 로컬에서 오프라인으로 실행됩니다."
+          },
+          "sourceUrl": "https://github.com/wrong-nebula/sculta#npm-package-sculta-3d",
+          "method": {
+            "type": "package_manager",
+            "manager": "npm",
+            "packageId": "sculta-3d"
+          },
+          "detection": {
+            "type": "command",
+            "program": "sculta",
+            "args": [
+              "--version"
+            ]
+          }
+        }
+      ]
     }
   ]
 }
