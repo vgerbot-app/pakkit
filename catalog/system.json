@@ -1462,6 +1462,57 @@
           }
         }
       ]
+    },
+    {
+      "id": "argus",
+      "name": "Argus",
+      "publisher": "Ray-lea",
+      "category": "system",
+      "mark": "Ar",
+      "accent": "#2f80ed",
+      "homepage": "https://argustask.com/",
+      "sourceRepository": "https://github.com/Ray-lea/Argus",
+      "license": "AGPL-3.0-or-later",
+      "licenseUrl": "https://raw.githubusercontent.com/Ray-lea/Argus/main/LICENSE",
+      "summary": {
+        "zh-CN": "用 Rust 直接调用 Windows 原生接口的现代任务管理器，整合进程、性能、服务、启动项、连接与历史回溯。",
+        "zh-TW": "用 Rust 直接呼叫 Windows 原生介面的現代工作管理員，整合程序、效能、服務、啟動項、連線與歷史回溯。",
+        "en": "A modern Windows task manager written in Rust against native APIs, combining processes, performance, services, startup apps, connections and history.",
+        "ja": "Rust から Windows ネイティブ API を直接呼び出すモダンなタスクマネージャー。プロセス、パフォーマンス、サービス、スタートアップ、接続、履歴を統合。",
+        "ko": "Rust로 Windows 네이티브 API를 직접 호출하는 최신 작업 관리자로, 프로세스, 성능, 서비스, 시작 앱, 연결 및 기록을 통합 제공합니다."
+      },
+      "variants": [
+        {
+          "id": "argus-windows",
+          "os": "windows",
+          "architectures": [
+            "x86_64"
+          ],
+          "requiresAdmin": true,
+          "interactive": false,
+          "note": {
+            "zh-CN": "通过 winget 安装 Ray-lea.Argus（winget 源），为所有用户装入 Program Files，安装时会出现 Windows 管理员授权提示；需要已安装并配置该包管理器。该包为 machine 范围的 nullsoft 安装器，仅提供 x64 架构；上游另有 ARM64 安装包但未发布到 winget，因此此处不提供 ARM64。标准权限即可查看全部进程，特权服务与任务管理器替换等功能按需另行开启。",
+            "zh-TW": "透過 winget 安裝 Ray-lea.Argus（winget 來源），為所有使用者裝入 Program Files，安裝時會出現 Windows 系統管理員授權提示；需要已安裝並設定該套件管理器。此套件為 machine 範圍的 nullsoft 安裝器，僅提供 x64 架構；上游另有 ARM64 安裝包但未發布到 winget，因此此處不提供 ARM64。標準權限即可檢視全部程序，特權服務與工作管理員取代等功能可按需另行開啟。",
+            "en": "Installs Ray-lea.Argus with winget from the winget source. It is a machine-scope nullsoft installer that installs into Program Files for all users and triggers a Windows administrator consent prompt; winget must already be installed and configured. Only x64 is published to winget; an upstream ARM64 installer exists but is not available through winget, so ARM64 is not offered here. A standard user can view all processes, while the privileged service and task-manager replacement are enabled separately as needed.",
+            "ja": "winget で Ray-lea.Argus をインストールします（winget ソース）。すべてのユーザー向けに Program Files へ入れる machine スコープの nullsoft インストーラーで、Windows の管理者同意プロンプトが表示されます。winget が事前にインストール・設定されている必要があります。winget で公開されているのは x64 のみで、上流に ARM64 インストーラーはありますが winget 経由では利用できないため、ここでは ARM64 を提供しません。標準ユーザーでも全プロセスを表示でき、特権サービスやタスクマネージャー置き換えは必要に応じて別途有効化します。",
+            "ko": "winget으로 Ray-lea.Argus를 설치합니다(winget 소스). 모든 사용자를 위해 Program Files에 설치하는 machine 범위 nullsoft 설치 프로그램이며 Windows 관리자 권한 동의 프롬프트가 표시됩니다. winget이 미리 설치 및 구성되어 있어야 합니다. winget에 게시된 것은 x64뿐이며, 상위에 ARM64 설치 프로그램이 있지만 winget으로는 제공되지 않아 여기서 ARM64는 지원하지 않습니다. 표준 사용자 권한으로도 모든 프로세스를 볼 수 있고, 특권 서비스와 작업 관리자 대체는 필요 시 별도로 켭니다."
+          },
+          "sourceUrl": "https://github.com/Ray-lea/Argus/releases",
+          "method": {
+            "type": "package_manager",
+            "manager": "winget",
+            "packageId": "Ray-lea.Argus",
+            "source": "winget"
+          },
+          "detection": {
+            "type": "command",
+            "program": "argus",
+            "args": [
+              "--version"
+            ]
+          }
+        }
+      ]
     }
   ]
 }
