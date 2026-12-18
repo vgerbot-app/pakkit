@@ -7510,15 +7510,18 @@
     "packageEvidence": []
   },
   "mail": {
-    "status": "held",
-    "reason": "GitHub reports the generic SPDX identifier AGPL-3.0; the exact only/or-later or exception terms must be established before acceptance.",
+    "status": "existing",
+    "reason": "Included as a clearly labeled 0.1.0-beta.1 preview at the explicit maintainer request. Cargo.toml establishes AGPL-3.0-only; GitHub release assets provide verified SHA-256 digests and unique Linux, Windows and macOS mappings.",
+    "verifiedLicense": "AGPL-3.0-only",
     "licenseEvidence": [
       "https://github.com/flectar/mail",
       "https://github.com/flectar/mail/blob/main/LICENSE",
-      "https://raw.githubusercontent.com/flectar/mail/main/LICENSE"
+      "https://raw.githubusercontent.com/flectar/mail/main/LICENSE",
+      "https://github.com/flectar/mail/blob/main/Cargo.toml"
     ],
     "packageEvidence": [
-      "https://flathub.org/apps/org.astermail.Mail"
+      "https://github.com/flectar/mail/releases/tag/v0.1.0-beta.1",
+      "https://github.com/flectar/mail/blob/main/docs/install.md"
     ]
   },
   "mailspring": {

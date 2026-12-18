@@ -115,6 +115,162 @@
       ]
     },
     {
+      "name": "Flectar Mail",
+      "publisher": "Flectar",
+      "category": "office",
+      "mark": "FM",
+      "accent": "#e87935",
+      "license": "AGPL-3.0-only",
+      "homepage": "https://github.com/flectar/mail/blob/main/docs/install.md",
+      "summary": {
+        "zh-CN": "Rust 编写的 beta 预览版开源邮件、日历与联系人客户端，支持 IMAP、JMAP、CalDAV 和 CardDAV，并在本地保存同步数据。",
+        "zh-TW": "以 Rust 編寫的 beta 預覽版開源郵件、行事曆與聯絡人用戶端，支援 IMAP、JMAP、CalDAV 和 CardDAV，並在本機保存同步資料。",
+        "en": "A beta open-source email, calendar and contacts client written in Rust, with IMAP, JMAP, CalDAV and CardDAV support and local data storage.",
+        "ja": "Rust で書かれた beta プレビュー版のオープンソースメール・カレンダー・連絡先クライアント。IMAP、JMAP、CalDAV、CardDAV に対応し、同期データをローカルに保存します。",
+        "ko": "Rust로 작성된 beta 미리 보기 오픈 소스 이메일, 캘린더 및 연락처 클라이언트로, IMAP, JMAP, CalDAV, CardDAV를 지원하고 동기화 데이터를 로컬에 저장합니다."
+      },
+      "sourceRepository": "https://github.com/flectar/mail",
+      "licenseUrl": "https://raw.githubusercontent.com/flectar/mail/main/LICENSE",
+      "id": "flectar-mail",
+      "variants": [
+        {
+          "id": "flectar-mail-linux",
+          "os": "linux",
+          "architectures": [
+            "x86_64",
+            "aarch64"
+          ],
+          "requiresAdmin": false,
+          "interactive": false,
+          "note": {
+            "zh-CN": "当前对应 0.1.0-beta.1 预览版。下载并校验匹配资产后，按发行版通过 APT、DNF 或 Zypper 安装 DEB/RPM；无系统包管理器时使用 AppImage。软件包安装会请求管理员权限，AppImage 安装到用户目录并创建启动链接。需要可用的 Secret Service 或桌面 Secret portal 及 xdg-desktop-portal；邮件账户、同步和可选 AI 服务需自行配置，Gmail/Outlook 可能需按上游文档配置应用注册。",
+            "zh-TW": "目前對應 0.1.0-beta.1 預覽版。下載並驗證符合的資產後，依發行版透過 APT、DNF 或 Zypper 安裝 DEB/RPM；沒有系統套件管理器時使用 AppImage。軟體包安裝會要求管理員權限，AppImage 則安裝到使用者目錄並建立啟動連結。需要可用的 Secret Service 或桌面 Secret portal 及 xdg-desktop-portal；郵件帳號、同步和可選 AI 服務需自行設定，Gmail/Outlook 可能需依上游文件設定應用程式註冊。",
+            "en": "Currently corresponds to the 0.1.0-beta.1 preview. Downloads and verifies the matching asset, then installs DEB/RPM through APT, DNF or Zypper according to the distribution, or uses AppImage without a system package manager. Package installation requests administrator rights; AppImage is installed in the user directory with a launch link. A working Secret Service or desktop Secret portal and xdg-desktop-portal are required. Mail accounts, sync and optional AI services require configuration; Gmail/Outlook may require your own app registration as described upstream.",
+            "ja": "現在は 0.1.0-beta.1 プレビューに対応します。一致する資産をダウンロードして検証し、ディストリビューションに応じて APT、DNF、Zypper で DEB/RPM をインストールするか、システムパッケージマネージャーがない場合は AppImage を使用します。パッケージのインストールでは管理者権限を要求します。AppImage はユーザーディレクトリにインストールし、起動リンクを作成します。動作する Secret Service またはデスクトップ Secret portal と xdg-desktop-portal が必要です。メールアカウント、同期、任意の AI サービスには設定が必要で、Gmail/Outlook では上流ドキュメントに従って独自のアプリ登録が必要な場合があります。",
+            "ko": "현재 0.1.0-beta.1 미리 보기에 해당합니다. 일치하는 자산을 다운로드하고 검증한 후 배포판에 따라 APT, DNF 또는 Zypper로 DEB/RPM을 설치하며, 시스템 패키지 관리자가 없으면 AppImage를 사용합니다. 패키지 설치 시 관리자 권한을 요청하고 AppImage는 사용자 디렉터리에 설치한 뒤 실행 링크를 만듭니다. 작동하는 Secret Service 또는 데스크톱 Secret portal과 xdg-desktop-portal이 필요합니다. 이메일 계정, 동기화 및 선택적 AI 서비스는 직접 구성해야 하며 Gmail/Outlook은 업스트림 문서에 따라 자체 앱 등록이 필요할 수 있습니다."
+          },
+          "sourceUrl": "https://github.com/flectar/mail/blob/main/docs/install.md",
+          "method": {
+            "type": "github_release",
+            "repository": "flectar/mail",
+            "packages": [
+              {
+                "format": "deb",
+                "manager": "apt",
+                "assets": {
+                  "x86_64": "flectar-mail_*_amd64.deb",
+                  "aarch64": "flectar-mail_*_arm64.deb"
+                },
+                "install": "package"
+              },
+              {
+                "format": "rpm",
+                "manager": "dnf",
+                "assets": {
+                  "x86_64": "flectar-mail-*-linux-x64.rpm",
+                  "aarch64": "flectar-mail-*-linux-arm64.rpm"
+                },
+                "install": "package"
+              },
+              {
+                "format": "rpm",
+                "manager": "zypper",
+                "assets": {
+                  "x86_64": "flectar-mail-*-linux-x64.rpm",
+                  "aarch64": "flectar-mail-*-linux-arm64.rpm"
+                },
+                "install": "package"
+              },
+              {
+                "format": "appimage",
+                "assets": {
+                  "x86_64": "flectar-mail-*-linux-x64.AppImage",
+                  "aarch64": "flectar-mail-*-linux-arm64.AppImage"
+                },
+                "install": {
+                  "kind": "app_image",
+                  "linkName": "flectar-mail",
+                  "desktopName": "Flectar Mail"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "flectar-mail-windows",
+          "os": "windows",
+          "architectures": [
+            "x86_64",
+            "aarch64"
+          ],
+          "requiresAdmin": false,
+          "interactive": false,
+          "note": {
+            "zh-CN": "当前对应 0.1.0-beta.1 预览版。下载并校验匹配的 ZIP，解压到用户目录并创建启动链接，不修改系统 PATH，也不运行安装器。Windows 预览版未签名，SmartScreen 等安全提示可能出现。邮件账户、同步和可选 AI 服务需自行配置，Gmail/Outlook 可能需按上游文档配置应用注册。",
+            "zh-TW": "目前對應 0.1.0-beta.1 預覽版。下載並驗證符合的 ZIP，解壓縮到使用者目錄並建立啟動連結，不修改系統 PATH，也不執行安裝程式。Windows 預覽版未簽署，可能出現 SmartScreen 等安全提示。郵件帳號、同步和可選 AI 服務需自行設定，Gmail/Outlook 可能需依上游文件設定應用程式註冊。",
+            "en": "Currently corresponds to the 0.1.0-beta.1 preview. Downloads and verifies the matching ZIP, extracts it into the user directory and creates a launch link. It does not modify system PATH or run an installer. Windows preview builds are unsigned, so SmartScreen or similar security prompts may appear. Mail accounts, sync and optional AI services require configuration; Gmail/Outlook may require your own app registration as described upstream.",
+            "ja": "現在は 0.1.0-beta.1 プレビューに対応します。一致する ZIP をダウンロードして検証し、ユーザーディレクトリへ展開して起動リンクを作成します。システム PATH は変更せず、インストーラーも実行しません。Windows プレビュー版は署名されていないため、SmartScreen などの警告が表示される場合があります。メールアカウント、同期、任意の AI サービスには設定が必要で、Gmail/Outlook では上流ドキュメントに従って独自のアプリ登録が必要な場合があります。",
+            "ko": "현재 0.1.0-beta.1 미리 보기에 해당합니다. 일치하는 ZIP을 다운로드하고 검증한 뒤 사용자 디렉터리에 압축을 풀고 실행 링크를 만듭니다. 시스템 PATH를 수정하지 않고 설치 프로그램도 실행하지 않습니다. Windows 미리 보기 빌드는 서명되어 있지 않아 SmartScreen 등의 보안 프롬프트가 나타날 수 있습니다. 이메일 계정, 동기화 및 선택적 AI 서비스는 직접 구성해야 하며 Gmail/Outlook은 업스트림 문서에 따라 자체 앱 등록이 필요할 수 있습니다."
+          },
+          "sourceUrl": "https://github.com/flectar/mail/blob/main/docs/install.md",
+          "method": {
+            "type": "github_release",
+            "repository": "flectar/mail",
+            "packages": [
+              {
+                "format": "zip",
+                "assets": {
+                  "x86_64": "flectar-mail-*-windows-x64.zip",
+                  "aarch64": "flectar-mail-*-windows-arm64.zip"
+                },
+                "install": {
+                  "kind": "archive",
+                  "executableByArch": {
+                    "x86_64": "flectar-mail.exe",
+                    "aarch64": "flectar-mail.exe"
+                  },
+                  "stripComponents": 0,
+                  "linkName": "flectar-mail"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "flectar-mail-macos",
+          "os": "macos",
+          "architectures": [
+            "x86_64",
+            "aarch64"
+          ],
+          "requiresAdmin": false,
+          "interactive": true,
+          "note": {
+            "zh-CN": "当前对应 0.1.0-beta.1 预览版，需要 macOS 14 或更高版本。下载并校验匹配的 DMG 后打开安装器；需手动将 Flectar Mail 拖入应用程序文件夹，仅打开 DMG 或安装器不代表安装完成。预览版采用 ad-hoc 签名且未公证，Gatekeeper 可能提示。邮件账户、同步和可选 AI 服务需自行配置，Gmail/Outlook 可能需按上游文档配置应用注册。",
+            "zh-TW": "目前對應 0.1.0-beta.1 預覽版，需要 macOS 14 或更新版本。下載並驗證符合的 DMG 後開啟安裝程式；需手動將 Flectar Mail 拖入應用程式資料夾，僅開啟 DMG 或安裝程式不代表安裝完成。預覽版採 ad-hoc 簽署且未公證，Gatekeeper 可能提示。郵件帳號、同步和可選 AI 服務需自行設定，Gmail/Outlook 可能需依上游文件設定應用程式註冊。",
+            "en": "Currently corresponds to the 0.1.0-beta.1 preview and requires macOS 14 or later. Downloads and verifies the matching DMG, then opens its installer. Drag Flectar Mail into the Applications folder manually; opening the DMG or installer alone does not complete installation. Preview builds are ad-hoc signed and not notarized, so Gatekeeper may warn. Mail accounts, sync and optional AI services require configuration; Gmail/Outlook may require your own app registration as described upstream.",
+            "ja": "現在は 0.1.0-beta.1 プレビューに対応し、macOS 14 以降が必要です。一致する DMG をダウンロードして検証し、インストーラーを開きます。Flectar Mail をアプリケーションフォルダへ手動でドラッグする必要があり、DMG またはインストーラーを開いただけではインストール完了ではありません。プレビュー版は ad-hoc 署名で未公証のため、Gatekeeper が警告する場合があります。メールアカウント、同期、任意の AI サービスには設定が必要で、Gmail/Outlook では上流ドキュメントに従って独自のアプリ登録が必要な場合があります。",
+            "ko": "현재 0.1.0-beta.1 미리 보기에 해당하며 macOS 14 이상이 필요합니다. 일치하는 DMG를 다운로드하고 검증한 뒤 설치 프로그램을 엽니다. Flectar Mail을 응용 프로그램 폴더로 수동으로 끌어다 놓아야 하며 DMG나 설치 프로그램을 연 것만으로 설치가 완료되지 않습니다. 미리 보기 빌드는 ad-hoc 서명되고 공증되지 않아 Gatekeeper가 경고할 수 있습니다. 이메일 계정, 동기화 및 선택적 AI 서비스는 직접 구성해야 하며 Gmail/Outlook은 업스트림 문서에 따라 자체 앱 등록이 필요할 수 있습니다."
+          },
+          "sourceUrl": "https://github.com/flectar/mail/blob/main/docs/install.md",
+          "method": {
+            "type": "github_release",
+            "repository": "flectar/mail",
+            "packages": [
+              {
+                "format": "dmg",
+                "assets": {
+                  "x86_64": "flectar-mail-*-macos-x64.dmg",
+                  "aarch64": "flectar-mail-*-macos-arm64.dmg"
+                },
+                "install": "run_installer"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "ghostwriter",
       "publisher": "KDE and ghostwriter contributors",
       "category": "office",

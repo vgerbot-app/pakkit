@@ -2481,7 +2481,7 @@ def main() -> None:
         path.write_text(json.dumps(category, ensure_ascii=False, indent=2) + "\n")
     index = ROOT / "catalog" / "index.json"
     document = json.loads(index.read_text())
-    document["catalogVersion"] = "2026.11.18-9"
+    document["catalogVersion"] = "2026.12.18-1"
     index.write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\n")
     print(f"Added {len(REVIEWED)} reviewed applications")
 
